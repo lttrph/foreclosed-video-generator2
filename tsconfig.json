@@ -33,6 +33,8 @@
     "src/content/ttsGenerator.ts",
     "src/content/scriptGenerator.ts",
     "src/content/ambientGenerator.ts",
+    "src/content/exportCapCutScript.ts",
+    "src/content/alignVoiceover.ts",
     "src/utils/uploader.ts"
   ]
 }

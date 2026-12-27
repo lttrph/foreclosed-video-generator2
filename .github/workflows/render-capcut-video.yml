@@ -1,0 +1,110 @@
+name: Stage 2 — Render Video From CapCut Audio
+
+on:
+  push:
+    paths:
+      - 'audio-inbox/*.mp3'
+      - 'audio-inbox/*.wav'
+      - 'audio-inbox/*.m4a'
+      - 'audio-inbox/*.aac'
+      - 'audio-inbox/*.ogg'
+  workflow_dispatch:
+    inputs:
+      upload_target:
+        description: 'Free hosting target for final MP4 download link sent to Discord'
+        required: false
+        default: 'github-release'
+        type: choice
+        options:
+          - github-release
+          - gdrive
+          - artifact
+      whisper_model:
+        description: 'faster-whisper model size (base is fast on CPU; small is extra accurate)'
+        required: false
+        default: 'base'
+        type: choice
+        options:
+          - base
+          - small
+
+permissions:
+  contents: write
+
+jobs:
+  align-and-render-720p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python 3.11 for faster-whisper sync
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg and free faster-whisper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir faster-whisper
+
+      - name: Install Node dependencies & Remotion renderer
+        run: |
+          npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer music-metadata googleapis
+
+      - name: Align CapCut voiceover to slides (faster-whisper + FFmpeg fallback)
+        env:
+          WHISPER_MODEL: ${{ github.event.inputs.whisper_model || 'base' }}
+        run: |
+          rm -rf public/audio && mkdir -p public/audio
+          npm run align-voiceover
+          node --input-type=module -e "import fs from 'node:fs'; const sync = JSON.parse(fs.readFileSync('./data/voiceover_sync.json','utf8')); console.log('Sync summary:', { method: sync.alignmentMethod, matched: sync.matchedBoundaries, introFrames: sync.introDurationFrames, outroFrames: sync.outroDurationFrames, totalMinutes: (sync.totalDurationSeconds/60).toFixed(2) });"
+
+      - name: Synthesize 100% original copyright-free ambient music bed
+        run: npm run generate-ambient
+
+      - name: Render 720p 24fps Remotion video (synced to CapCut voice)
+        run: |
+          mkdir -p out
+          npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
+
+      - name: Upload video artifact as backup (never commit MP4 to Git)
+        uses: actions/upload-artifact@v4
+        with:
+          name: foreclosed-weekly-capcut-720p
+          path: out/foreclosed-weekly.mp4
+          retention-days: 14
+
+      - name: Publish free video link & alert Discord for manual YouTube/Facebook upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          UPLOAD_TARGET: ${{ github.event.inputs.upload_target || 'github-release' }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: npm run upload
+
+      - name: Commit synced slide timings back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/current_batch.json data/voiceover_sync.json data/capcut_segments.json
+          if git diff --staged --quiet; then
+            echo "No timing changes to commit."
+          else
+            git commit -m "chore(sync): update 24fps slide timings from CapCut audio [skip ci]"
+            git push
+          fi

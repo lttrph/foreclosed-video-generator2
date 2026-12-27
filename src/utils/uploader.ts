@@ -140,10 +140,11 @@ async function run(): Promise<void> {
     const listingsRaw = await fs.readFile(CURRENT_BATCH_PATH, 'utf-8');
     const listings = JSON.parse(listingsRaw) as PropertyListing[];
     let visualMode: StudioSettings['visualMode'] = 'safe-cards';
+    let loadedSettings: Partial<StudioSettings> = {};
     try {
       const settingsRaw = await fs.readFile(SETTINGS_PATH, 'utf-8');
-      const settings = JSON.parse(settingsRaw) as Partial<StudioSettings>;
-      if (settings.visualMode) visualMode = settings.visualMode;
+      loadedSettings = JSON.parse(settingsRaw) as Partial<StudioSettings>;
+      if (loadedSettings.visualMode) visualMode = loadedSettings.visualMode;
     } catch {
       // default safe-cards
     }
@@ -160,6 +161,8 @@ async function run(): Promise<void> {
       listings,
       videoUrl: videoUrl || fallbackArtifactUrl || undefined,
       visualMode,
+      fps: loadedSettings.fps || 24,
+      settings: loadedSettings,
     });
     console.log('[Upload] Sent Discord webhook notification with video link.');
   } else {

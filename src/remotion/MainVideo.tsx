@@ -16,6 +16,9 @@ export interface MainVideoProps {
   settings: StudioSettings;
   weekLabel: string;
   ambientTrackPath?: string;
+  masterVoiceoverPath?: string | null;
+  introDurationFrames?: number;
+  outroDurationFrames?: number;
 }
 
 export const MainVideo: React.FC<MainVideoProps> = ({
@@ -23,12 +26,22 @@ export const MainVideo: React.FC<MainVideoProps> = ({
   settings,
   weekLabel,
   ambientTrackPath = 'audio/ambient-original.mp3',
+  masterVoiceoverPath = null,
+  introDurationFrames = INTRO_DURATION_FRAMES,
+  outroDurationFrames = OUTRO_DURATION_FRAMES,
 }) => {
-  let cursorFrame = INTRO_DURATION_FRAMES;
-  const shouldPlayMusic = settings.includeProceduralMusic !== false && Boolean(ambientTrackPath);
+  let cursorFrame = introDurationFrames;
+  const shouldPlayMusic =
+    settings.includeProceduralMusic !== false && Boolean(ambientTrackPath);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#0F172A' }}>
+    <AbsoluteFill style={{ backgroundColor: '#070E1A' }}>
+      {/* Optional single continuous CapCut master voiceover (Stage 2) */}
+      {masterVoiceoverPath ? (
+        <Audio src={staticFile(masterVoiceoverPath)} volume={1.0} />
+      ) : null}
+
+      {/* 100% original copyright-free procedural ambient bed */}
       {shouldPlayMusic ? (
         <Audio
           src={staticFile(ambientTrackPath)}
@@ -37,7 +50,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
         />
       ) : null}
 
-      <Sequence from={0} durationInFrames={INTRO_DURATION_FRAMES}>
+      <Sequence from={0} durationInFrames={introDurationFrames}>
         <IntroSlide
           listings={listings}
           settings={settings}
@@ -64,7 +77,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
         );
       })}
 
-      <Sequence from={cursorFrame} durationInFrames={OUTRO_DURATION_FRAMES}>
+      <Sequence from={cursorFrame} durationInFrames={outroDurationFrames}>
         <OutroSlide settings={settings} totalListings={listings.length} />
       </Sequence>
     </AbsoluteFill>

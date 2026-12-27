@@ -1,4 +1,4 @@
-name: Auto-Generate Foreclosed Property Video (100% Free)
+name: Stage 1 — Weekly Scrape & CapCut Script
 
 on:
   schedule:
@@ -6,8 +6,16 @@ on:
     - cron: '0 0 * * 1'
   workflow_dispatch:
     inputs:
+      render_mode:
+        description: 'capcut-script (recommended: human voice) or edge-tts-auto (backup)'
+        required: false
+        default: 'capcut-script'
+        type: choice
+        options:
+          - capcut-script
+          - edge-tts-auto
       upload_target:
-        description: 'Free hosting target for video download link sent to Discord'
+        description: 'Free hosting target (only used if render_mode is edge-tts-auto)'
         required: false
         default: 'github-release'
         type: choice
@@ -20,7 +28,7 @@ permissions:
   contents: write
 
 jobs:
-  build-and-alert-discord:
+  prepare-weekly-script:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -33,22 +41,10 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup Python 3.11 for free edge-tts
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install FFmpeg and free edge-tts
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install --no-cache-dir edge-tts
-          edge-tts --version
-
-      - name: Install Node dependencies & free pipeline packages
+      - name: Install Node dependencies & scraper packages
         run: |
           npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps playwright pdf-parse@1.1.1 remotion @remotion/cli @remotion/renderer music-metadata googleapis
+          npm install --no-save --legacy-peer-deps playwright pdf-parse@1.1.1
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
@@ -56,37 +52,51 @@ jobs:
       - name: Run scrapers and deduplicate listings
         run: npm run scrape
 
-      - name: Generate narration scripts (free Gemini tier or built-in template)
+      - name: Generate Taglish narration scripts (free Gemini tier or built-in template)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run generate-scripts
 
-      - name: Generate free Taglish Edge-TTS MP3 voiceovers (Blessica, 24fps)
+      - name: Export CapCut script (Intro + 30 listings + Outro) & notify Discord
+        if: ${{ (github.event.inputs.render_mode || 'capcut-script') == 'capcut-script' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
+        run: npm run export-capcut
+
+      - name: Reset voiceover sync mode to per-slide when using Edge-TTS fallback
+        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+        run: |
+          echo '{ "mode": "per-slide", "fps": 24 }' > data/voiceover_sync.json
+
+      - name: Setup Python 3.11 (Edge-TTS backup only)
+        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg, edge-tts & Remotion (Edge-TTS backup only)
+        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts
+          npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer music-metadata googleapis
+
+      - name: Generate Edge-TTS audio & render backup video
+        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
         env:
           TTS_ENGINE: edge-tts
           EDGE_TTS_VOICE: fil-PH-BlessicaNeural
         run: |
           rm -rf public/audio && mkdir -p public/audio
-          node --input-type=module -e "import fs from 'node:fs'; const b = JSON.parse(fs.readFileSync('./data/current_batch.json','utf8')); console.log('Script sample #1:', (b[0]?.narrationScript || '').slice(0, 120));"
           npm run generate-audio
-
-      - name: Synthesize 100% original copyright-free ambient music bed
-        run: npm run generate-ambient
-
-      - name: Render 720p 24fps Remotion video (fast free tier)
-        run: |
+          npm run generate-ambient
           mkdir -p out
-          node --input-type=module -e "import fs from 'node:fs'; const s = JSON.parse(fs.readFileSync('./data/settings.json','utf8')); console.log('Render settings:', { visualMode: s.visualMode, edgeVoice: s.edgeVoice, fps: s.fps });"
           npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
 
-      - name: Upload video artifact as backup (never commit MP4 to Git)
-        uses: actions/upload-artifact@v4
-        with:
-          name: foreclosed-weekly-mp4
-          path: out/foreclosed-weekly.mp4
-          retention-days: 14
-
-      - name: Publish free video link & alert Discord for manual YouTube/Facebook upload
+      - name: Publish backup Edge-TTS video & alert Discord
+        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -99,14 +109,14 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: npm run upload
 
-      - name: Commit updated JSON state back to repository
+      - name: Commit updated JSON & CapCut script back to repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/seen_ids.json data/current_batch.json
+          git add data/seen_ids.json data/current_batch.json data/capcut_script.txt data/capcut_segments.json data/voiceover_sync.json
           if git diff --staged --quiet; then
             echo "No state changes to commit."
           else
-            git commit -m "chore(data): update weekly foreclosed batch [skip ci]"
+            git commit -m "chore(data): update weekly foreclosed batch & CapCut script [skip ci]"
             git push
           fi

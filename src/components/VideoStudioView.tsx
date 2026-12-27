@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   Pause,
   Play,
   RotateCcw,
@@ -26,6 +27,7 @@ import {
   type StudioSettings,
 } from '../scraper/types';
 import { buildPublishingUploadKit } from '../utils/uploadKit';
+import { buildCapCutScriptPackage } from '../content/capcutScript';
 import { normalizeForTaglishTts } from '../content/pronunciation';
 import { PhilippinesZoomMap } from './PhilippinesZoomMap';
 
@@ -121,6 +123,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAlertingDiscord, setIsAlertingDiscord] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [doneChunks, setDoneChunks] = useState<Record<number, boolean>>({});
   const lastSpokenSegmentRef = useRef<string>('');
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -284,6 +287,29 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     () => buildPublishingUploadKit(listings, settings, fps),
     [listings, settings, fps],
   );
+
+  const capcutPkg = useMemo(
+    () => buildCapCutScriptPackage(listings, settings),
+    [listings, settings],
+  );
+
+  const downloadCapCutScript = () => {
+    const blob = new Blob([`${capcutPkg.chunkedPlainText}\n`], {
+      type: 'text/plain;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'capcut_script_chunks.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const toggleChunkDone = (chunkIndex: number) => {
+    setDoneChunks((prev) => ({ ...prev, [chunkIndex]: !prev[chunkIndex] }));
+  };
 
   const copyText = async (key: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -787,6 +813,93 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   {voiceEnabled ? 'Voice Preview On' : 'Voice Preview Off'}
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* CapCut Human-Voice Script Export (<500 chars per chunk for CapCut TTS) */}
+          <div className="border border-emerald-200 bg-emerald-50/40 rounded-lg p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  CapCut Voiceover Script ({capcutPkg.chunks.length} Chunks · All &lt;500 chars)
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Intro + {listings.length} listings + Outro (<span className="font-mono tabular-nums">{capcutPkg.totalWords}</span> words · ~
+                  <span className="font-mono tabular-nums">{capcutPkg.estimatedMinutes}</span> mins). Copy each chunk into CapCut, place them in order, export 1 MP3, and upload to{' '}
+                  <span className="font-mono text-emerald-900">audio-inbox/</span> on GitHub.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void copyText('capcut-all', capcutPkg.chunkedPlainText)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                >
+                  {copiedKey === 'capcut-all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedKey === 'capcut-all' ? 'Copied All' : 'Copy All'}
+                </button>
+                <button
+                  type="button"
+                  onClick={downloadCapCutScript}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded-md transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download .txt
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-72 overflow-y-auto space-y-2.5 pr-1">
+              {capcutPkg.chunks.map((chunk) => {
+                const copyId = `chunk-${chunk.index}`;
+                const isDone = Boolean(doneChunks[chunk.index]);
+                return (
+                  <div
+                    key={copyId}
+                    className={`rounded-md border p-3 transition-colors text-xs space-y-1.5 ${
+                      isDone
+                        ? 'bg-emerald-100/60 border-emerald-300'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={isDone}
+                            onChange={() => toggleChunkDone(chunk.index)}
+                            className="accent-emerald-700"
+                          />
+                          <span className="font-semibold text-slate-900 font-mono tabular-nums">
+                            Chunk {String(chunk.index).padStart(2, '0')}/{String(chunk.total).padStart(2, '0')}
+                          </span>
+                        </label>
+                        <span className="text-[11px] font-mono tabular-nums text-emerald-800 shrink-0">
+                          {chunk.charCount}/500 chars
+                        </span>
+                        <span className="text-[11px] text-slate-500 truncate">
+                          {chunk.label}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void copyText(copyId, chunk.text);
+                          setDoneChunks((prev) => ({ ...prev, [chunk.index]: true }));
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors shrink-0 cursor-pointer"
+                      >
+                        {copiedKey === copyId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedKey === copyId ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">
+                      {chunk.text}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

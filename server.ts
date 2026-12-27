@@ -18,6 +18,7 @@ import {
   isValidDiscordWebhookUrl,
   sendDiscordVideoAlert,
 } from './src/utils/discordNotifier.ts';
+import { buildCapCutScriptPackage } from './src/content/capcutScript.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
@@ -28,11 +29,17 @@ const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
 
 const ALLOWED_PIPELINE_FILES = [
   '.github/workflows/auto-generate-video.yml',
+  '.github/workflows/render-capcut-video.yml',
+  'audio-inbox/README.md',
   'src/scraper/types.ts',
   'src/scraper/pagibig.ts',
   'src/scraper/banks.ts',
   'src/scraper/index.ts',
   'src/content/scriptGenerator.ts',
+  'src/content/capcutScript.ts',
+  'src/content/exportCapCutScript.ts',
+  'src/content/alignVoiceover.ts',
+  'src/content/align_voiceover.py',
   'src/content/pronunciation.ts',
   'src/content/ttsGenerator.ts',
   'src/content/ambientGenerator.ts',
@@ -630,6 +637,17 @@ async function createApp() {
       const data = await readJson(SEEN_IDS_PATH, { ids: [], totalTracked: 0 });
       res.setHeader('Content-Disposition', 'attachment; filename="seen_ids.json"');
       res.json(data);
+      return;
+    }
+    if (target === 'capcut-script') {
+      const [listings, settings] = await Promise.all([
+        readJson<PropertyListing[]>(CURRENT_BATCH_PATH, []),
+        readJson<StudioSettings>(SETTINGS_PATH, DEFAULT_STUDIO_SETTINGS),
+      ]);
+      const pkg = buildCapCutScriptPackage(listings, settings);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="capcut_script_chunks.txt"');
+      res.send(`${pkg.chunkedPlainText}\n`);
       return;
     }
     res.status(404).json({ error: 'Unknown export target.' });

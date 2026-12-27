@@ -13,6 +13,8 @@
     "scrape": "tsx src/scraper/index.ts",
     "generate-scripts": "tsx src/content/scriptGenerator.ts",
     "generate-audio": "tsx src/content/ttsGenerator.ts",
+    "export-capcut": "tsx src/content/exportCapCutScript.ts",
+    "align-voiceover": "tsx src/content/alignVoiceover.ts",
     "generate-ambient": "tsx src/content/ambientGenerator.ts",
     "render-video": "npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2",
     "upload": "tsx src/utils/uploader.ts",

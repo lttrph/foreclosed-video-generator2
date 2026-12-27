@@ -49,7 +49,7 @@ export async function sendDiscordVideoAlert(
     videoUrl,
     visualMode = 'safe-cards',
     titleOverride,
-    fps = 30,
+    fps = 24,
     settings,
   } = payload;
 
@@ -125,7 +125,100 @@ export async function sendDiscordVideoAlert(
           },
         ],
         footer: {
-          text: '100% Free Pipeline · Edge-TTS + Procedural Audio + Remotion',
+          text: '100% Free Pipeline · CapCut Voice / Edge-TTS + Procedural Audio + Remotion',
+        },
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+
+  const res = await fetch(webhookUrl.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Discord webhook failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  return { status: res.status };
+}
+
+export interface DiscordScriptReadyPayload {
+  webhookUrl: string;
+  listings: PropertyListing[];
+  totalWords: number;
+  estimatedMinutes: number;
+  chunkCount?: number;
+  scriptUrl?: string;
+  uploadInboxUrl?: string;
+  settings?: Partial<StudioSettings>;
+}
+
+export async function sendDiscordScriptReadyAlert(
+  payload: DiscordScriptReadyPayload,
+): Promise<{ status: number }> {
+  const {
+    webhookUrl,
+    listings,
+    totalWords,
+    estimatedMinutes,
+    chunkCount,
+    scriptUrl,
+    uploadInboxUrl,
+    settings,
+  } = payload;
+
+  if (!isValidDiscordWebhookUrl(webhookUrl)) {
+    throw new Error(
+      'DISCORD_WEBHOOK_URL must be a valid https://discord.com/api/webhooks/... URL.',
+    );
+  }
+
+  const unoccupiedCount = listings.filter(
+    (l) => l.occupancyStatus === 'Unoccupied',
+  ).length;
+  const channel = settings?.brokerageName || 'PinoyForeclose Studio';
+
+  const stepsLines = [
+    scriptUrl
+      ? `1. Open & copy each **<500 char chunk** from [data/capcut_script.txt](${scriptUrl})`
+      : '1. Open `data/capcut_script.txt` in your GitHub repo and copy each **<500 char chunk**.',
+    '2. Generate each chunk in **CapCut**, place them in order on your timeline, and export **1 single MP3**.',
+    uploadInboxUrl
+      ? `3. Drop that MP3 into [audio-inbox/](${uploadInboxUrl}) — **Stage 2** will auto-sync with Whisper, render 720p/24fps, and send your final MP4 link here!`
+      : '3. Upload that MP3 into **`audio-inbox/`** — **Stage 2** will auto-sync, render 720p/24fps, and ping you here!',
+  ];
+
+  const body = {
+    username: 'PinoyForeclose Studio',
+    content: `Stage 1 Ready: Your weekly CapCut voiceover script (**${chunkCount ?? '?'} chunks**, all <500 chars) for **${listings.length} properties** is ready!`,
+    embeds: [
+      {
+        title: `${channel} — CapCut Script Ready (Intro + ${listings.length} Listings + Outro)`,
+        description: stepsLines.join('\n'),
+        color: 0x059669,
+        fields: [
+          {
+            name: 'CapCut Chunks (<500 chars)',
+            value: chunkCount ? `${chunkCount} copy-ready chunks` : `${listings.length} listings`,
+            inline: true,
+          },
+          {
+            name: 'Script Length',
+            value: `${totalWords} words (~${estimatedMinutes} mins)`,
+            inline: true,
+          },
+          {
+            name: 'Listings',
+            value: `${listings.length} total (${unoccupiedCount} unoccupied)`,
+            inline: true,
+          },
+        ],
+        footer: {
+          text: 'Stage 1 of 2 · Drop 1 exported MP3 into audio-inbox/ to auto-render your 720p video',
         },
         timestamp: new Date().toISOString(),
       },
