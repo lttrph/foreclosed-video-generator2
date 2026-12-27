@@ -21,7 +21,7 @@ export function normalizeForTaglishTts(input: string): string {
     [/\bROI\b/g, 'R O I'],
     [/\bPH\b/g, 'Philippines'],
     // Institutions
-    [/\bPag-IBIG\b/gi, 'Pag-ee-big'],
+    [/\bPag-IBIG\b/gi, 'Pag-ibig'],
     [/\bBDO\b/g, 'B D O'],
     [/\bBPI\b/g, 'B P I'],
     [/\bSecurityBank\b/gi, 'Security Bank'],

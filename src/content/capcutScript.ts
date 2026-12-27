@@ -51,6 +51,7 @@ function countWords(text: string): number {
  */
 function cleanForCapCut(raw: string): string {
   return raw
+    .replace(/\bPag-IBIG\b/gi, 'Pag-ibig')
     .replace(/\bBrgy\.?\s+/gi, 'Barangay ')
     .replace(/\bsq\.?\s*m\.?\b|\bsqm\b/gi, 'square meters')
     .replace(/\s*[—–]\s*/g, ', ')
@@ -174,7 +175,7 @@ function buildIntroScript(
   const channel = settings?.brokerageName || 'Prime Asset Realty PH';
 
   return cleanForCapCut(
-    `Magandang araw mga ka-property! Welcome sa ${channel} weekly briefing. Ngayong linggo, meron tayong ${count} bagong foreclosed properties mula sa Pag-IBIG, BDO, BPI, at Security Bank, kung saan ${unoccupiedCount} ang unoccupied at ${lowestText} lang. Tara, isa-isahin natin ang bawat location.`,
+    `Magandang araw mga ka-property! Welcome sa ${channel} weekly briefing. Ngayong linggo, meron tayong ${count} bagong foreclosed properties mula sa Pag-ibig, BDO, BPI, at Security Bank, kung saan ${unoccupiedCount} ang unoccupied at ${lowestText} lang. Tara, isa-isahin natin ang bawat location.`,
   );
 }
 

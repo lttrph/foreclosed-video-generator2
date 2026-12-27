@@ -35,7 +35,7 @@ export function buildScriptPrompt(listing: PropertyListing): string {
       : 'Indicative Price per sqm: N/A',
     `Occupancy Status: ${listing.occupancyStatus}`,
     `Bidding Deadline: ${listing.biddingDeadline ?? 'Rolling / confirm with institution'}`,
-    `Requirements: Use natural Filipino pacing (phrases like "mga ka-property", "nasa around", "kaya maganda ito", "paalala lang", "bago mag-"). Mention the price per sqm, give a clear note about occupancy status, state the bidding deadline, and output plain spoken Taglish only with no markdown, bullets, or emojis.`,
+    `Requirements: Use natural Filipino pacing (phrases like "mga ka-property", "nasa around", "kaya maganda ito", "paalala lang", "bago mag-"). Always write "Pag-ibig" (not all-caps "Pag-IBIG") so TTS reads it naturally. Mention the price per sqm, give a clear note about occupancy status, state the bidding deadline, and output plain spoken Taglish only with no markdown, bullets, or emojis.`,
   ].join('\n');
 }
 
@@ -60,7 +60,8 @@ export function buildFallbackScript(listing: PropertyListing): string {
     ? `I-submit ang bid bago ang ${listing.biddingDeadline}.`
     : 'I-confirm ang active submission cutoff sa institution.';
 
-  return `Mula sa ${listing.source}, tingnan natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province}. Ang minimum bid ay nasa ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, o ${pricePerSqmText}. ${occupancyNote} ${deadlineNote}`;
+  const spokenSource = listing.source === 'Pag-IBIG' ? 'Pag-ibig' : listing.source;
+  return `Mula sa ${spokenSource}, tingnan natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province}. Ang minimum bid ay nasa ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, o ${pricePerSqmText}. ${occupancyNote} ${deadlineNote}`;
 }
 
 export async function generateNarrationScript(
@@ -144,6 +145,9 @@ async function runCli(): Promise<void> {
       const wordCount = item.narrationScript.split(/\s+/).filter(Boolean).length;
       const estimatedSeconds = Math.max(14, Math.min(22, wordCount / 2.55 + 1.0));
       item.durationInFrames = Math.ceil(estimatedSeconds * FPS);
+      updatedCount += 1;
+    } else if (/\bPag-IBIG\b/.test(item.narrationScript)) {
+      item.narrationScript = item.narrationScript.replace(/\bPag-IBIG\b/g, 'Pag-ibig');
       updatedCount += 1;
     }
   }
