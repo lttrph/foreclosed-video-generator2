@@ -1,9 +1,19 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright';
-import pdfParse from 'pdf-parse';
 import type { OccupancyStatus, PropertyListing } from './types.js';
+
+const require = createRequire(import.meta.url);
+
+async function parsePdfBuffer(buffer: Buffer): Promise<{ text: string }> {
+  // Load lib/pdf-parse.js directly to avoid pdf-parse@1.1.1 index.js ENOENT bug under ESM/tsx.
+  const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
+    dataBuffer: Buffer,
+  ) => Promise<{ text: string }>;
+  return pdfParse(buffer);
+}
 
 const PAGIBIG_PORTAL_URL =
   'https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx';
@@ -296,7 +306,7 @@ export async function scrapePagibig(
     for (const link of linksToProcess) {
       try {
         const pdfBuffer = await downloadPdfBuffer(link.href);
-        const pdfData = await pdfParse(pdfBuffer);
+        const pdfData = await parsePdfBuffer(pdfBuffer);
         const deadlineMatch = link.label.match(
           /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})/i,
         );
