@@ -19,8 +19,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "From Pag-IBIG Fund, inspect this two-story house and lot inside Lancaster New City, Imus, Cavite. Minimum bid opens at 1.85 million pesos, roughly 28,900 pesos per floor square meter. The unit is unoccupied for straightforward turnover, making it a strong end-user or rental play before the January 19 deadline.",
-    "audioDurationSeconds": 17.4,
-    "durationInFrames": 552
+    "audioDurationSeconds": 24.19,
+    "durationInFrames": 756,
+    "audioPath": "audio/pgb-2026-001.mp3"
   },
   {
     "id": "bdo-2026-002",
@@ -42,8 +43,9 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "Listed by BDO Unibank, this Project 6 townhouse in Quezon City carries a 4.65 million peso minimum bid, or about 48,400 pesos per floor square meter. It sits minutes from North Avenue transit and is currently unoccupied. Have buyers prepare offers and manager checks ahead of the January 22 cutoff.",
-    "audioDurationSeconds": 17.8,
-    "durationInFrames": 564
+    "audioDurationSeconds": 22.22,
+    "durationInFrames": 697,
+    "audioPath": "audio/bdo-2026-002.mp3"
   },
   {
     "id": "bpi-2026-003",
@@ -65,8 +67,9 @@
     "imageUrl": "/src/assets/images/ph_condo_tower_1798336357056.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "BPI Buena Mano offers this 48-square-meter Ortigas Center condominium in Pasig at a starting bid of 5.12 million pesos, translating to 106,700 pesos per square meter—well below current developer rates. It is unoccupied and ready for corporate leasing. Submit sealed bids prior to January 25.",
-    "audioDurationSeconds": 17.2,
-    "durationInFrames": 546
+    "audioDurationSeconds": 23.04,
+    "durationInFrames": 722,
+    "audioPath": "audio/bpi-2026-003.mp3"
   },
   {
     "id": "pgb-2026-004",
@@ -88,8 +91,9 @@
     "imageUrl": "/src/assets/images/ph_bungalow_lot_1798336357974.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "In Malolos, Bulacan, Pag-IBIG lists this corner bungalow on a 120-square-meter lot for 2.18 million pesos, or around 18,200 pesos per lot square meter. Important caution: the property is currently occupied, so advise buyers to budget time and funds for settlement before bidding by January 18.",
-    "audioDurationSeconds": 17.6,
-    "durationInFrames": 558
+    "audioDurationSeconds": 21.98,
+    "durationInFrames": 690,
+    "audioPath": "audio/pgb-2026-004.mp3"
   },
   {
     "id": "sbc-2026-005",
@@ -111,8 +115,9 @@
     "imageUrl": "/src/assets/images/ph_cebu_residence_1798336358526.jpg",
     "sourceUrl": "https://www.securitybank.com/foreclosed-properties/",
     "narrationScript": "From Security Bank, this hillside single-detached residence in Guadalupe, Cebu City opens at 6.85 million pesos for 145 floor square meters—approximately 47,200 pesos per square meter. Currently unoccupied, it offers immediate renovation upside for executive buyers. Ensure bid packages are lodged by January 27.",
-    "audioDurationSeconds": 17.5,
-    "durationInFrames": 555
+    "audioDurationSeconds": 24.77,
+    "durationInFrames": 774,
+    "audioPath": "audio/sbc-2026-005.mp3"
   },
   {
     "id": "bdo-2026-006",
@@ -134,8 +139,9 @@
     "imageUrl": "/src/assets/images/ph_davao_home_1798336356303.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "BDO presents this spacious bungalow home in Woodridge Park, Ma-a, Davao City at 4.95 million pesos minimum bid. That averages roughly 25,400 pesos per lot square meter across 195 square meters. With unoccupied status and wide carport frontage, schedule client viewings before the January 29 deadline.",
-    "audioDurationSeconds": 17.9,
-    "durationInFrames": 567
+    "audioDurationSeconds": 23.57,
+    "durationInFrames": 738,
+    "audioPath": "audio/bdo-2026-006.mp3"
   },
   {
     "id": "pgb-2026-007",
@@ -157,8 +163,9 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "A strong entry-level Pag-IBIG pick in Molino III, Bacoor, Cavite: this two-story townhouse starts at 1.19 million pesos, or about 25,900 pesos per floor square meter. It is unoccupied and eligible for 30-year housing loan terms. Have first-time buyers submit bids ahead of January 19.",
-    "audioDurationSeconds": 16.5,
-    "durationInFrames": 525
+    "audioDurationSeconds": 22.68,
+    "durationInFrames": 711,
+    "audioPath": "audio/pgb-2026-007.mp3"
   },
   {
     "id": "bpi-2026-008",
@@ -180,8 +187,9 @@
     "imageUrl": "/src/assets/images/ph_condo_tower_1798336357056.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "From BPI Buena Mano, this 32-square-meter studio along Chino Roces, Makati lists at 3.48 million pesos, or 108,800 pesos per square meter. Vacant units near the Makati CBD typically lease fast to young professionals. Remind interested investors that bidding closes on January 25.",
-    "audioDurationSeconds": 16.2,
-    "durationInFrames": 516
+    "audioDurationSeconds": 22.9,
+    "durationInFrames": 717,
+    "audioPath": "audio/bpi-2026-008.mp3"
   },
   {
     "id": "pgb-2026-009",
@@ -203,8 +211,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "In Santa Rosa, Laguna, Pag-IBIG offers this 72-square-meter house and lot starting at 1.54 million pesos, roughly 28,500 pesos per floor square meter. Because the unit is currently occupied, brokers should explain ejectment procedures and holdback buffers before the January 19 bid cutoff.",
-    "audioDurationSeconds": 16.9,
-    "durationInFrames": 537
+    "audioDurationSeconds": 21.7,
+    "durationInFrames": 681,
+    "audioPath": "audio/pgb-2026-009.mp3"
   },
   {
     "id": "bdo-2026-010",
@@ -226,8 +235,9 @@
     "imageUrl": "/src/assets/images/ph_condo_tower_1798336357056.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "BDO lists this one-bedroom unit in Highway Hills, Mandaluyong at 3.92 million pesos—about 95,600 pesos per square meter with direct MRT access. It is unoccupied and priced below neighboring BGC spillover rentals. Submit formal bids on or before January 22.",
-    "audioDurationSeconds": 16.0,
-    "durationInFrames": 510
+    "audioDurationSeconds": 21.55,
+    "durationInFrames": 677,
+    "audioPath": "audio/bdo-2026-010.mp3"
   },
   {
     "id": "pgb-2026-011",
@@ -249,8 +259,9 @@
     "imageUrl": "/src/assets/images/ph_bungalow_lot_1798336357974.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "For volume affordable-housing buyers, Pag-IBIG lists this Muzon, San Jose del Monte rowhouse at just 680,000 pesos, or 21,250 pesos per floor square meter. With unoccupied status and MRT-7 corridor growth nearby, act ahead of the January 18 submission deadline.",
-    "audioDurationSeconds": 15.8,
-    "durationInFrames": 504
+    "audioDurationSeconds": 21.26,
+    "durationInFrames": 668,
+    "audioPath": "audio/pgb-2026-011.mp3"
   },
   {
     "id": "sbc-2026-012",
@@ -272,8 +283,9 @@
     "imageUrl": "",
     "sourceUrl": "https://www.securitybank.com/foreclosed-properties/",
     "narrationScript": "Security Bank features this Maia Alta house and lot in Antipolo, Rizal starting at 4.28 million pesos—around 38,900 pesos per floor square meter across 110 square meters. Occupancy is currently unverified, so schedule an ocular inspection before clients submit offers by January 27.",
-    "audioDurationSeconds": 16.4,
-    "durationInFrames": 522
+    "audioDurationSeconds": 21.89,
+    "durationInFrames": 687,
+    "audioPath": "audio/sbc-2026-012.mp3"
   },
   {
     "id": "bpi-2026-013",
@@ -295,8 +307,9 @@
     "imageUrl": "/src/assets/images/ph_condo_tower_1798336357056.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "In Acacia Estates, Taguig, BPI Buena Mano lists this 56-square-meter two-bedroom unit at 5.89 million pesos, or 105,200 pesos per square meter. Vacant units in DMCI resort communities attract strong family rental demand. Bid envelopes are due January 25.",
-    "audioDurationSeconds": 16.3,
-    "durationInFrames": 519
+    "audioDurationSeconds": 21.74,
+    "durationInFrames": 683,
+    "audioPath": "audio/bpi-2026-013.mp3"
   },
   {
     "id": "pgb-2026-014",
@@ -318,8 +331,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "Near Calamba industrial parks in Laguna, Pag-IBIG offers this unoccupied house and lot at 1.69 million pesos, averaging 28,200 pesos per floor square meter. Strong workforce tenant demand supports steady cash flow. Make sure interested buyers file offers before January 19.",
-    "audioDurationSeconds": 16.0,
-    "durationInFrames": 510
+    "audioDurationSeconds": 20.98,
+    "durationInFrames": 660,
+    "audioPath": "audio/pgb-2026-014.mp3"
   },
   {
     "id": "bdo-2026-015",
@@ -341,8 +355,9 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "BDO offers this Better Living townhouse in Paranaque at 5.35 million pesos minimum bid, about 52,500 pesos per floor square meter. Take note that it is currently occupied, so negotiate conservative offer pricing to absorb legal turnover costs before January 22.",
-    "audioDurationSeconds": 16.1,
-    "durationInFrames": 513
+    "audioDurationSeconds": 19.46,
+    "durationInFrames": 614,
+    "audioPath": "audio/bdo-2026-015.mp3"
   },
   {
     "id": "pgb-2026-016",
@@ -364,8 +379,9 @@
     "imageUrl": "/src/assets/images/ph_bungalow_lot_1798336357974.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "Close to Clark Freeport Zone, Pag-IBIG lists this unoccupied Angeles City house and lot for 1.92 million pesos, or 28,200 pesos per floor square meter. Ideal for BPO or aviation-sector rentals. Confirm client eligibility before the January 20 deadline.",
-    "audioDurationSeconds": 15.9,
-    "durationInFrames": 507
+    "audioDurationSeconds": 19.97,
+    "durationInFrames": 630,
+    "audioPath": "audio/pgb-2026-016.mp3"
   },
   {
     "id": "bpi-2026-017",
@@ -387,8 +403,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "BPI Buena Mano highlights this BF Resort Village single-detached property in Las Pinas at 6.42 million pesos—about 40,100 pesos per lot square meter. With unoccupied status inside a high-demand gated community, buyers should move before the January 26 cutoff.",
-    "audioDurationSeconds": 16.0,
-    "durationInFrames": 510
+    "audioDurationSeconds": 19.56,
+    "durationInFrames": 617,
+    "audioPath": "audio/bpi-2026-017.mp3"
   },
   {
     "id": "sbc-2026-018",
@@ -410,8 +427,9 @@
     "imageUrl": "/src/assets/images/ph_cebu_residence_1798336358526.jpg",
     "sourceUrl": "https://www.securitybank.com/foreclosed-properties/",
     "narrationScript": "From Security Bank, this Mandaue City home on 140 square meters of land lists at 5.18 million pesos, roughly 45,000 pesos per floor square meter. Currently unoccupied and positioned near Cebu Business Park corridors. Submit bids by January 28.",
-    "audioDurationSeconds": 15.8,
-    "durationInFrames": 504
+    "audioDurationSeconds": 19.9,
+    "durationInFrames": 627,
+    "audioPath": "audio/sbc-2026-018.mp3"
   },
   {
     "id": "pgb-2026-019",
@@ -433,8 +451,9 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "In Langkaan II, Dasmarinas, Cavite, Pag-IBIG lists this unoccupied two-story townhouse starting at 1.24 million pesos, or 23,800 pesos per floor square meter. Convenient to Aguinaldo Highway universities and hospitals. Filing closes January 19.",
-    "audioDurationSeconds": 15.6,
-    "durationInFrames": 498
+    "audioDurationSeconds": 20.66,
+    "durationInFrames": 650,
+    "audioPath": "audio/pgb-2026-019.mp3"
   },
   {
     "id": "bdo-2026-020",
@@ -456,8 +475,9 @@
     "imageUrl": "/src/assets/images/ph_davao_home_1798336356303.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "BDO highlights this bungalow inside Savannah, Iloilo City for 2.86 million pesos, translating to 21,700 pesos per lot square meter. With unoccupied status and strong Western Visayas growth, line up local buyer inspections before the January 29 deadline.",
-    "audioDurationSeconds": 15.7,
-    "durationInFrames": 501
+    "audioDurationSeconds": 18.89,
+    "durationInFrames": 597,
+    "audioPath": "audio/bdo-2026-020.mp3"
   },
   {
     "id": "pgb-2026-021",
@@ -479,8 +499,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "From Pag-IBIG, this Micara Estates townhouse in Tanza, Cavite opens at 1.08 million pesos, about 25,700 pesos per floor square meter. Currently unoccupied and well situated for CALAX commuters. Prepare offer forms before January 19.",
-    "audioDurationSeconds": 15.4,
-    "durationInFrames": 492
+    "audioDurationSeconds": 20.18,
+    "durationInFrames": 636,
+    "audioPath": "audio/pgb-2026-021.mp3"
   },
   {
     "id": "bpi-2026-022",
@@ -502,8 +523,9 @@
     "imageUrl": "/src/assets/images/ph_davao_home_1798336356303.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "BPI Buena Mano brings this Xavier Estates residence in Cagayan de Oro at 4.75 million pesos—roughly 28,300 pesos per lot square meter. Its unoccupied status and upscale Upper Balulang address make it attractive for end-users. Deadline is January 26.",
-    "audioDurationSeconds": 15.8,
-    "durationInFrames": 504
+    "audioDurationSeconds": 20.23,
+    "durationInFrames": 637,
+    "audioPath": "audio/bpi-2026-022.mp3"
   },
   {
     "id": "pgb-2026-023",
@@ -525,8 +547,9 @@
     "imageUrl": "/src/assets/images/ph_bungalow_lot_1798336357974.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "In Lipa City, Batangas, Pag-IBIG lists this 100-square-meter house and lot at 1.79 million pesos, or 17,900 pesos per lot square meter. Note the occupied status—confirm buyer risk tolerance and cash reserves for turnover before the January 20 cutoff.",
-    "audioDurationSeconds": 15.9,
-    "durationInFrames": 507
+    "audioDurationSeconds": 20.02,
+    "durationInFrames": 631,
+    "audioPath": "audio/pgb-2026-023.mp3"
   },
   {
     "id": "bdo-2026-024",
@@ -548,8 +571,9 @@
     "imageUrl": "/src/assets/images/ph_condo_tower_1798336357056.jpg",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "In Filinvest City, Alabang, BDO offers this 52-square-meter condo at 5.64 million pesos, averaging 108,500 pesos per square meter. Currently unoccupied and walkable to South business offices and medical centers. Submit buyer bids by January 22.",
-    "audioDurationSeconds": 15.6,
-    "durationInFrames": 498
+    "audioDurationSeconds": 20.9,
+    "durationInFrames": 658,
+    "audioPath": "audio/bdo-2026-024.mp3"
   },
   {
     "id": "sbc-2026-025",
@@ -571,8 +595,9 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.securitybank.com/foreclosed-properties/",
     "narrationScript": "Security Bank lists this unoccupied townhouse in Taytay, Rizal at 2.95 million pesos—about 35,100 pesos per floor square meter with quick access to Ortigas Avenue Extension. A practical alternative to higher-priced Pasig inventory. Bid deadline is January 27.",
-    "audioDurationSeconds": 15.7,
-    "durationInFrames": 501
+    "audioDurationSeconds": 20.83,
+    "durationInFrames": 655,
+    "audioPath": "audio/sbc-2026-025.mp3"
   },
   {
     "id": "pgb-2026-026",
@@ -594,8 +619,9 @@
     "imageUrl": "/src/assets/images/ph_subdivision_house_1798336356755.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "From Pag-IBIG, this unoccupied unit in Navarro, General Trias, Cavite starts at 1.46 million pesos, roughly 29,200 pesos per floor square meter. Lancaster’s established schools and retail hubs sustain healthy resale liquidity. File offers by January 19.",
-    "audioDurationSeconds": 15.5,
-    "durationInFrames": 495
+    "audioDurationSeconds": 21.46,
+    "durationInFrames": 674,
+    "audioPath": "audio/pgb-2026-026.mp3"
   },
   {
     "id": "bpi-2026-027",
@@ -617,8 +643,9 @@
     "imageUrl": "/src/assets/images/ph_cebu_residence_1798336358526.jpg",
     "sourceUrl": "https://www.buenamano.ph/properties",
     "narrationScript": "BPI Buena Mano offers this unoccupied house and lot in Tangub, Bacolod City at 2.12 million pesos, approximately 21,400 pesos per lot square meter. Positioned along a fast-appreciating south growth strip. Submit proposals on or before January 26.",
-    "audioDurationSeconds": 15.5,
-    "durationInFrames": 495
+    "audioDurationSeconds": 20.4,
+    "durationInFrames": 642,
+    "audioPath": "audio/bpi-2026-027.mp3"
   },
   {
     "id": "pgb-2026-028",
@@ -640,8 +667,9 @@
     "imageUrl": "/src/assets/images/ph_bungalow_lot_1798336357974.jpg",
     "sourceUrl": "https://www.pagibigfundservices.com/virtualpagibig/AcquiredAssets.aspx",
     "narrationScript": "In San Rafael, Tarlac City, Pag-IBIG lists this unoccupied bungalow at 1.39 million pesos—just 12,600 pesos per lot square meter. Proximity to TPLEX and Clark expansion boosts long-term upside. Deadline for sealed bids is January 20.",
-    "audioDurationSeconds": 15.4,
-    "durationInFrames": 492
+    "audioDurationSeconds": 19.63,
+    "durationInFrames": 619,
+    "audioPath": "audio/pgb-2026-028.mp3"
   },
   {
     "id": "bdo-2026-029",
@@ -663,8 +691,9 @@
     "imageUrl": "",
     "sourceUrl": "https://www.bdo.com.ph/properties-for-sale",
     "narrationScript": "From BDO Unibank, this Mintal, Davao City property offers 100 square meters of land starting at 1.76 million pesos, roughly 17,600 pesos per lot square meter. Occupancy status requires verification—instruct local agents to inspect before the January 29 deadline.",
-    "audioDurationSeconds": 15.8,
-    "durationInFrames": 504
+    "audioDurationSeconds": 20.3,
+    "durationInFrames": 640,
+    "audioPath": "audio/bdo-2026-029.mp3"
   },
   {
     "id": "sbc-2026-030",
@@ -686,7 +715,8 @@
     "imageUrl": "/src/assets/images/ph_townhouse_row_1798336357261.jpg",
     "sourceUrl": "https://www.securitybank.com/foreclosed-properties/",
     "narrationScript": "Rounding out this week’s briefing, Security Bank lists this unoccupied Marikina townhouse in Concepcion Uno at 4.15 million pesos—about 45,100 pesos per floor square meter. Verify flood-free street elevation during ocular visits and submit bids before January 28.",
-    "audioDurationSeconds": 16.0,
-    "durationInFrames": 510
+    "audioDurationSeconds": 19.99,
+    "durationInFrames": 630,
+    "audioPath": "audio/sbc-2026-030.mp3"
   }
 ]
