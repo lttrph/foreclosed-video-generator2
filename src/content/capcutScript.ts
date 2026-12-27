@@ -33,6 +33,7 @@ export interface CapCutScriptPackage {
   fullPlainText: string;
   numberedText: string;
   chunkedPlainText: string;
+  srtText: string;
   chunks: CapCutChunk[];
   maxChunkChars: number;
   segments: CapCutSegmentManifest[];
@@ -288,6 +289,29 @@ export function buildCapCutScriptPackage(
     )
     .join('\n\n');
 
+  const formatSrtTimestamp = (totalMs: number): string => {
+    const safe = Math.max(0, Math.round(totalMs));
+    const hours = Math.floor(safe / 3600000);
+    const mins = Math.floor((safe % 3600000) / 60000);
+    const secs = Math.floor((safe % 60000) / 1000);
+    const ms = safe % 1000;
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+  };
+
+  // Build standard UTF-8 .srt where every single cue is strictly <= maxChunkChars
+  // and contains zero blank lines inside a cue so CapCut auto-splits cleanly on import.
+  let cursorMs = 0;
+  const GAP_MS = 500;
+  const srtBlocks = chunks.map((chunk) => {
+    const singleCueText = chunk.text.replace(/\s*\n+\s*/g, ' ').trim();
+    const estDurationMs = Math.max(5000, Math.round((chunk.wordCount / 2.45) * 1000));
+    const startMs = cursorMs;
+    const endMs = startMs + estDurationMs;
+    cursorMs = endMs + GAP_MS;
+    return `${chunk.index}\n${formatSrtTimestamp(startMs)} --> ${formatSrtTimestamp(endMs)}\n${singleCueText}`;
+  });
+  const srtText = srtBlocks.join('\n\n');
+
   const totalWords = segments.reduce((sum, s) => sum + s.wordCount, 0);
   // Natural conversational Taglish pace (~145–155 words/minute with pauses)
   const estimatedMinutes = Number((totalWords / 148).toFixed(1));
@@ -298,6 +322,7 @@ export function buildCapCutScriptPackage(
     fullPlainText,
     numberedText,
     chunkedPlainText,
+    srtText,
     chunks,
     maxChunkChars,
     segments,

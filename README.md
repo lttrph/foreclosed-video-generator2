@@ -17,8 +17,8 @@ A zero-cost automated TypeScript pipeline and studio dashboard that scrapes newl
 
 ## 2-Stage Human-Voice Workflow (Recommended — CapCut + Whisper)
 
-1. **Stage 1 — Weekly Scrape & Script (`auto-generate-video.yml`)**: Runs every **Monday at 08:00 AM PHT** (or manually). Scrapes up to 30 fresh properties, writes **`data/capcut_script.txt`** (with a short **Intro + 30 Listings + Outro** in Taglish), and notifies **Discord**.
-2. **Your Step**: Copy `data/capcut_script.txt` (or download it from **Video Studio**), paste into **CapCut**, generate your human-like voiceover, export **1 single MP3**, and drag-and-drop it into **`audio-inbox/`** on GitHub.
+1. **Stage 1 — Weekly Scrape & Script (`auto-generate-video.yml`)**: Runs every **Monday at 08:00 AM PHT** (or manually). Scrapes up to 30 fresh properties, writes **`data/capcut_script.srt`** (auto-split into **<500-char cues** for CapCut **Import file**) plus backup `data/capcut_script.txt`, and notifies **Discord**.
+2. **Your Step**: Download **`data/capcut_script.srt`** (or click **Download .srt (CapCut)** in **Video Studio**), click **Import file** in **CapCut** so every `<500` char chunk auto-splits on the timeline, generate your voice, export **1 single MP3**, and drop it into **`audio-inbox/`** on GitHub.
 3. **Stage 2 — Auto-Sync & Render (`render-capcut-video.yml`)**: Triggers automatically when your MP3 lands in `audio-inbox/`. Runs free **`faster-whisper`** (with FFmpeg `silencedetect` and word-count fallbacks) to align every zooming Philippines map slide to your exact voice timing, synthesizes original ambient music, renders **720p / 24fps**, publishes a free **GitHub Release** MP4, and sends the download link to **Discord**.
 
 ## Copyright & Monetization Safety (YouTube & Facebook)

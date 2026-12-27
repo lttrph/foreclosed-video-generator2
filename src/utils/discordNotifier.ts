@@ -152,6 +152,7 @@ export interface DiscordScriptReadyPayload {
   totalWords: number;
   estimatedMinutes: number;
   chunkCount?: number;
+  srtUrl?: string;
   scriptUrl?: string;
   uploadInboxUrl?: string;
   settings?: Partial<StudioSettings>;
@@ -166,6 +167,7 @@ export async function sendDiscordScriptReadyAlert(
     totalWords,
     estimatedMinutes,
     chunkCount,
+    srtUrl,
     scriptUrl,
     uploadInboxUrl,
     settings,
@@ -183,14 +185,17 @@ export async function sendDiscordScriptReadyAlert(
   const channel = settings?.brokerageName || 'PinoyForeclose Studio';
 
   const stepsLines = [
+    srtUrl
+      ? `1. Download **[data/capcut_script.srt](${srtUrl})** (all **<500 char** chunks auto-split!)`
+      : '1. Download `data/capcut_script.srt` (every cue is already **<500 chars**!).',
     scriptUrl
-      ? `1. Open & copy each **<500 char chunk** from [data/capcut_script.txt](${scriptUrl})`
-      : '1. Open `data/capcut_script.txt` in your GitHub repo and copy each **<500 char chunk**.',
-    '2. Generate each chunk in **CapCut**, place them in order on your timeline, and export **1 single MP3**.',
+      ? `   *(Backup copy-paste text: [capcut_script.txt](${scriptUrl}))*`
+      : '',
+    '2. In **CapCut**, click **Import file** → select `.srt` → generate voice for the split blocks → export **1 single MP3**.',
     uploadInboxUrl
       ? `3. Drop that MP3 into [audio-inbox/](${uploadInboxUrl}) — **Stage 2** will auto-sync with Whisper, render 720p/24fps, and send your final MP4 link here!`
       : '3. Upload that MP3 into **`audio-inbox/`** — **Stage 2** will auto-sync, render 720p/24fps, and ping you here!',
-  ];
+  ].filter(Boolean);
 
   const body = {
     username: 'PinoyForeclose Studio',

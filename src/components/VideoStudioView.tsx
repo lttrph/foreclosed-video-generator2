@@ -307,6 +307,20 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const downloadCapCutSrt = () => {
+    const blob = new Blob([`${capcutPkg.srtText}\n`], {
+      type: 'application/x-subrip;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'capcut_script.srt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const toggleChunkDone = (chunkIndex: number) => {
     setDoneChunks((prev) => ({ ...prev, [chunkIndex]: !prev[chunkIndex] }));
   };
@@ -825,11 +839,26 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Intro + {listings.length} listings + Outro (<span className="font-mono tabular-nums">{capcutPkg.totalWords}</span> words · ~
-                  <span className="font-mono tabular-nums">{capcutPkg.estimatedMinutes}</span> mins). Copy each chunk into CapCut, place them in order, export 1 MP3, and upload to{' '}
-                  <span className="font-mono text-emerald-900">audio-inbox/</span> on GitHub.
+                  <span className="font-mono tabular-nums">{capcutPkg.estimatedMinutes}</span> mins). Download the <span className="font-mono text-emerald-900">.srt</span> file and click <strong>Import file</strong> in CapCut to auto-split every &lt;500 char block.
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={downloadCapCutSrt}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded-md transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download .srt (CapCut)
+                </button>
+                <button
+                  type="button"
+                  onClick={downloadCapCutScript}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  .txt
+                </button>
                 <button
                   type="button"
                   onClick={() => void copyText('capcut-all', capcutPkg.chunkedPlainText)}
@@ -837,14 +866,6 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 >
                   {copiedKey === 'capcut-all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === 'capcut-all' ? 'Copied All' : 'Copy All'}
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadCapCutScript}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded-md transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download .txt
                 </button>
               </div>
             </div>

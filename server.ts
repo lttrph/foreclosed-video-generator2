@@ -650,6 +650,17 @@ async function createApp() {
       res.send(`${pkg.chunkedPlainText}\n`);
       return;
     }
+    if (target === 'capcut-srt') {
+      const [listings, settings] = await Promise.all([
+        readJson<PropertyListing[]>(CURRENT_BATCH_PATH, []),
+        readJson<StudioSettings>(SETTINGS_PATH, DEFAULT_STUDIO_SETTINGS),
+      ]);
+      const pkg = buildCapCutScriptPackage(listings, settings);
+      res.setHeader('Content-Type', 'application/x-subrip; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="capcut_script.srt"');
+      res.send(`${pkg.srtText}\n`);
+      return;
+    }
     res.status(404).json({ error: 'Unknown export target.' });
   });
 
