@@ -1,17 +1,17 @@
 # Automated Philippine Foreclosed Property Video Generator (100% Free Stack)
 
-A zero-cost automated TypeScript pipeline and studio dashboard that scrapes newly listed foreclosed residential properties from **Pag-IBIG Fund (Acquired Assets)**, **BDO Unibank**, **BPI Buena Mano**, and **Security Bank**, deduplicates them against `data/seen_ids.json`, generates broker-ready narration with **free `edge-tts`**, synthesizes **100% original copyright-free ambient music**, renders an 8–10 minute **1920x1080 / 30fps** Remotion video, publishes a free downloadable MP4 link via **GitHub Releases**, and sends an alert to **Discord** so you can manually upload and monetize on **YouTube** and **Facebook**.
+A zero-cost automated TypeScript pipeline and studio dashboard that scrapes newly listed foreclosed residential properties from **Pag-IBIG Fund (Acquired Assets)**, **BDO Unibank**, **BPI Buena Mano**, and **Security Bank**, deduplicates them against `data/seen_ids.json`, generates warm **Taglish** narration with **free `edge-tts` (`fil-PH-BlessicaNeural`)**, synthesizes **100% original copyright-free ambient music**, renders an 8–10 minute **1280x720 / 24fps** Remotion video with an **offline animated Philippines zoom map**, publishes a free downloadable MP4 link via **GitHub Releases**, and sends an alert to **Discord** so you can manually upload and monetize on **YouTube** and **Facebook**.
 
 ## Zero-Cost Stack
 
 | Component | Tool | Cost |
 | --- | --- | --- |
 | Web Scraping | Playwright + `pdf-parse` | Free |
-| Narration Scripts | Built-in deterministic template (optional free-tier `GEMINI_API_KEY`) | Free |
-| Voiceover Audio | Microsoft `edge-tts` (`en-PH-JamesNeural` / `en-PH-RosaNeural`) | Free |
+| Narration Scripts | Built-in Taglish template (optional free-tier `GEMINI_API_KEY`) | Free |
+| Voiceover Audio | Microsoft `edge-tts` (`fil-PH-BlessicaNeural` / `fil-PH-AngeloNeural`, `-4%` natural pacing + pronunciation normalizer) | Free |
 | Background Music | Procedural FFmpeg sine-pad synth (`src/content/ambientGenerator.ts`) | Free & 100% Original |
-| Visual Slides | Data-driven original vector graphic cards (`visualMode: "safe-cards"`) | Free & Copyright-Safe |
-| Video Rendering | Remotion on GitHub Actions (`ubuntu-latest`) | Free |
+| Visual Slides | Offline animated Philippines zoom map & original graphic cards (`visualMode: "safe-cards"`) | Free & Copyright-Safe |
+| Video Rendering | Remotion 720p / 24fps on GitHub Actions (`ubuntu-latest`) | Free |
 | Video Hosting & Link | GitHub Releases (or optional free 15GB Google Drive) | Free |
 | Alerts | Discord Webhook | Free |
 

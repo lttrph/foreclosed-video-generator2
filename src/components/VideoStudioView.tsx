@@ -26,6 +26,8 @@ import {
   type StudioSettings,
 } from '../scraper/types';
 import { buildPublishingUploadKit } from '../utils/uploadKit';
+import { normalizeForTaglishTts } from '../content/pronunciation';
+import { PhilippinesZoomMap } from './PhilippinesZoomMap';
 
 interface VideoStudioViewProps {
   listings: PropertyListing[];
@@ -70,7 +72,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
   onGenerateScript,
   onSendDiscordAlert,
 }) => {
-  const fps = settings.fps || 30;
+  const fps = settings.fps || 24;
 
   const { segments, totalFrames } = useMemo(() => {
     const segs: TimelineSegment[] = [
@@ -257,9 +259,24 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     }
 
     if (!textToSpeak) return;
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.rate = Math.min(1.4, 0.98 * playbackRate);
-    utterance.pitch = 1.0;
+    const utterance = new SpeechSynthesisUtterance(
+      normalizeForTaglishTts(textToSpeak),
+    );
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice =
+      voices.find((v) => /fil[-_]ph/i.test(v.lang) && /blessica|female|rosa/i.test(v.name)) ||
+      voices.find((v) => /fil[-_]ph|tl[-_]ph/i.test(v.lang)) ||
+      voices.find((v) => /en[-_]ph/i.test(v.lang) && /rosa|female/i.test(v.name)) ||
+      voices.find((v) => /en[-_]ph/i.test(v.lang)) ||
+      voices.find((v) => /female|ava|aria|samantha|zira/i.test(v.name));
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+      utterance.lang = preferredVoice.lang;
+    } else {
+      utterance.lang = 'fil-PH';
+    }
+    utterance.rate = Math.min(1.3, 0.94 * playbackRate);
+    utterance.pitch = 1.02;
     window.speechSynthesis.speak(utterance);
   }, [activeSegment, isPlaying, voiceEnabled, playbackRate, settings, listings.length]);
 
@@ -353,7 +370,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
             <div className="inline-flex items-center gap-1.5 text-xs text-emerald-800 font-medium">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
               {previewMode === 'safe-cards'
-                ? 'Copyright-Safe Mode: 100% original graphics & procedural audio'
+                ? '720p / 24fps · Animated PH Map & Procedural Audio (Copyright-Safe)'
                 : 'Photo Mode: verify third-party photo rights before monetizing'}
             </div>
 
@@ -466,49 +483,15 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                     }}
                   />
                 ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 overflow-hidden">
-                    <svg
-                      viewBox="0 0 1920 1080"
-                      className="w-full h-full opacity-20 will-change-transform"
-                      style={{
-                        transform: `scale(${zoom.toFixed(4)}) translateX(${(panX * 0.4).toFixed(2)}%)`,
-                      }}
-                    >
-                      <defs>
-                        <pattern
-                          id="safe-blueprint-grid"
-                          width="80"
-                          height="80"
-                          patternUnits="userSpaceOnUse"
-                        >
-                          <path
-                            d="M 80 0 L 0 0 0 80"
-                            fill="none"
-                            stroke="#94A3B8"
-                            strokeWidth="1"
-                          />
-                        </pattern>
-                      </defs>
-                      <rect width="1920" height="1080" fill="url(#safe-blueprint-grid)" />
-                      <rect
-                        x="1200"
-                        y="170"
-                        width="520"
-                        height="350"
-                        rx="16"
-                        fill="none"
-                        stroke="#34D399"
-                        strokeWidth="2"
-                      />
-                      <circle
-                        cx="1460"
-                        cy="345"
-                        r="96"
-                        fill="none"
-                        stroke="#6EE7B7"
-                        strokeWidth="1.5"
-                      />
-                    </svg>
+                  <div className="absolute inset-0 overflow-hidden bg-slate-950">
+                    <PhilippinesZoomMap
+                      city={activeSegment.listing.location.city}
+                      province={activeSegment.listing.location.province}
+                      region={activeSegment.listing.location.region}
+                      progress={localProgress}
+                      width={1280}
+                      height={720}
+                    />
                   </div>
                 )}
 
@@ -516,7 +499,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   className={`absolute inset-0 ${
                     showPhoto
                       ? 'bg-gradient-to-b from-slate-950/75 via-slate-950/20 to-slate-950/92'
-                      : 'bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/75'
+                      : 'bg-gradient-to-r from-slate-950/75 via-slate-950/32 to-slate-950/68'
                   }`}
                 />
 
@@ -565,7 +548,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                           {activeSegment.listing.location.fullAddress}
                         </p>
                         <div className="text-[11px] font-mono text-slate-400 pt-1">
-                          Ref: {activeSegment.listing.propertyCode ?? activeSegment.listing.id} · Original Graphic Slide
+                          Ref: {activeSegment.listing.propertyCode ?? activeSegment.listing.id} · 720p Animated PH Map
                         </div>
                       </div>
 

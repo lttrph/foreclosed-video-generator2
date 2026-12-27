@@ -174,7 +174,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between text-xs text-slate-100">
               <span className="font-medium tracking-tight">
-                {settings.brokerageName} · 1920×1080 / 30fps
+                {settings.brokerageName} · 1280×720 / 24fps
               </span>
               <span className="font-mono tabular-nums">
                 {metrics.totalDurationFrames.toLocaleString()} frames
@@ -398,13 +398,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
           Visual Mode:{' '}
           {settings.visualMode === 'safe-cards'
-            ? 'Copyright-Safe Original Cards'
+            ? 'Animated PH Map Cards (720p)'
             : 'Downloaded Photos (verify rights)'}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-          Audio: Free Edge-TTS +{' '}
-          {settings.includeProceduralMusic ? 'Original Procedural Synth' : 'Voice Only'}
+          Audio: Free {settings.edgeVoice} (Taglish) +{' '}
+          {settings.includeProceduralMusic ? 'Procedural Synth' : 'Voice Only'}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />

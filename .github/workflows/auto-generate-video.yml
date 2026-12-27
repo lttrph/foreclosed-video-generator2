@@ -61,18 +61,22 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run generate-scripts
 
-      - name: Generate free Edge-TTS MP3 voiceovers and frame durations
+      - name: Generate free Taglish Edge-TTS MP3 voiceovers (Blessica, 24fps)
         env:
           TTS_ENGINE: edge-tts
-          EDGE_TTS_VOICE: en-PH-JamesNeural
-        run: npm run generate-audio
+          EDGE_TTS_VOICE: fil-PH-BlessicaNeural
+        run: |
+          rm -rf public/audio && mkdir -p public/audio
+          node --input-type=module -e "import fs from 'node:fs'; const b = JSON.parse(fs.readFileSync('./data/current_batch.json','utf8')); console.log('Script sample #1:', (b[0]?.narrationScript || '').slice(0, 120));"
+          npm run generate-audio
 
       - name: Synthesize 100% original copyright-free ambient music bed
         run: npm run generate-ambient
 
-      - name: Render 1080p 30fps Remotion video
+      - name: Render 720p 24fps Remotion video (fast free tier)
         run: |
           mkdir -p out
+          node --input-type=module -e "import fs from 'node:fs'; const s = JSON.parse(fs.readFileSync('./data/settings.json','utf8')); console.log('Render settings:', { visualMode: s.visualMode, edgeVoice: s.edgeVoice, fps: s.fps });"
           npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
 
       - name: Upload video artifact as backup (never commit MP4 to Git)
@@ -87,6 +91,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           UPLOAD_TARGET: ${{ github.event.inputs.upload_target || 'github-release' }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

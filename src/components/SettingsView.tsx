@@ -250,11 +250,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }
                 className="w-full border border-slate-200 rounded-md px-3 py-2 bg-white"
               >
-                <option value="en-PH-JamesNeural">en-PH-JamesNeural (Male, PH)</option>
-                <option value="en-PH-RosaNeural">en-PH-RosaNeural (Female, PH)</option>
-                <option value="en-US-AndrewNeural">en-US-AndrewNeural (Male)</option>
-                <option value="en-US-AvaNeural">en-US-AvaNeural (Female)</option>
+                <option value="fil-PH-BlessicaNeural">
+                  fil-PH-BlessicaNeural (Female, Taglish — Recommended)
+                </option>
+                <option value="fil-PH-AngeloNeural">
+                  fil-PH-AngeloNeural (Male, Taglish)
+                </option>
+                <option value="en-PH-RosaNeural">en-PH-RosaNeural (Female, PH English)</option>
+                <option value="en-PH-JamesNeural">en-PH-JamesNeural (Male, PH English)</option>
               </select>
+              <span className="mt-1 block text-[11px] text-slate-500">
+                Natural -4% pacing with Taglish pronunciation normalizer · 720p / 24fps output.
+              </span>
             </label>
 
             <label className="block">

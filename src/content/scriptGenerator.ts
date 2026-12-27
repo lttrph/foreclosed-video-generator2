@@ -4,6 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 import type { PropertyListing } from '../scraper/types.js';
 
 const CURRENT_BATCH_PATH = path.resolve(process.cwd(), 'data', 'current_batch.json');
+const FPS = 24;
 
 export function buildScriptPrompt(listing: PropertyListing): string {
   const areaSummary = [
@@ -23,7 +24,7 @@ export function buildScriptPrompt(listing: PropertyListing): string {
       : null;
 
   return [
-    `Write a concise, authoritative 45 to 55 word spoken voiceover pitch tailored to Philippine real estate agents and brokerage investors.`,
+    `Write a warm, natural, conversational Taglish (mix of everyday Filipino and English) voiceover pitch of 45 to 55 words tailored to Philippine real estate buyers and brokers.`,
     `Property Source: ${listing.source}`,
     `Property Type: ${listing.propertyType}`,
     `Location: ${listing.location.fullAddress} (${listing.location.city}, ${listing.location.province})`,
@@ -34,7 +35,7 @@ export function buildScriptPrompt(listing: PropertyListing): string {
       : 'Indicative Price per sqm: N/A',
     `Occupancy Status: ${listing.occupancyStatus}`,
     `Bidding Deadline: ${listing.biddingDeadline ?? 'Rolling / confirm with institution'}`,
-    `Requirements: Mention the price per sqm value, give a realistic note or warning about occupancy status, mention the bidding deadline, and write natural spoken English without markdown, bullet points, or emojis.`,
+    `Requirements: Use natural Filipino pacing (phrases like "mga ka-property", "nasa around", "kaya maganda ito", "paalala lang", "bago mag-"). Mention the price per sqm, give a clear note about occupancy status, state the bidding deadline, and output plain spoken Taglish only with no markdown, bullets, or emojis.`,
   ].join('\n');
 }
 
@@ -45,21 +46,21 @@ export function buildFallbackScript(listing: PropertyListing): string {
       : listing.lotAreaSqm;
   const pricePerSqmText =
     effectiveArea && effectiveArea > 0
-      ? `about ${Math.round(listing.minimumBidPrice / effectiveArea).toLocaleString('en-PH')} pesos per square meter`
-      : 'competitive entry pricing';
+      ? `nasa around ${Math.round(listing.minimumBidPrice / effectiveArea).toLocaleString('en-PH')} pesos per square meter`
+      : 'sulit na entry pricing';
 
   const occupancyNote =
     listing.occupancyStatus === 'Unoccupied'
-      ? 'It is currently unoccupied, making turnover and renovation faster for flip or rental strategies.'
+      ? 'Unoccupied na ito, kaya mas madali ang turnover kung pang-tirahan or rental investment.'
       : listing.occupancyStatus === 'Occupied'
-        ? 'Note that it is currently occupied, so factor eviction timelines and cash-for-keys negotiations into your buyer advisory.'
-        : 'Confirm current occupancy status on site before submitting a formal bid.';
+        ? 'Paalala lang, occupied pa ang unit, kaya i-budget ang oras at gastos sa settlement bago mag-bid.'
+        : 'I-check muna natin ang occupancy status via ocular inspection bago mag-submit ng offer.';
 
   const deadlineNote = listing.biddingDeadline
-    ? `Submit offers before ${listing.biddingDeadline}.`
-    : 'Confirm the active submission cutoff directly with the institution.';
+    ? `I-submit ang bid bago ang ${listing.biddingDeadline}.`
+    : 'I-confirm ang active submission cutoff sa institution.';
 
-  return `From ${listing.source}, consider this ${listing.propertyType} in ${listing.location.city}, ${listing.location.province}. Minimum bid starts at ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, averaging ${pricePerSqmText}. ${occupancyNote} ${deadlineNote}`;
+  return `Mula sa ${listing.source}, tingnan natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province}. Ang minimum bid ay nasa ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, o ${pricePerSqmText}. ${occupancyNote} ${deadlineNote}`;
 }
 
 export async function generateNarrationScript(
@@ -76,7 +77,7 @@ export async function generateNarrationScript(
       model: 'gemini-helium',
       input: prompt,
       system_instruction:
-        'You are a senior Philippine real estate investment analyst writing crisp voiceover scripts for licensed brokers. Output only the spoken narration paragraph in plain text (45–55 words).',
+        'You are a friendly, trustworthy female Philippine real estate host writing natural Taglish voiceover scripts (45–55 words) with smooth pacing and easy pronunciation.',
       store: false,
     });
     const text = interaction.output_text?.trim();
@@ -96,7 +97,7 @@ export async function generateNarrationScript(
           {
             role: 'system',
             content:
-              'You write concise 45-55 word spoken English investment pitches for Philippine real estate brokers.',
+              'You write concise, natural 45-55 word spoken Taglish property pitches for Philippine real estate buyers and brokers.',
           },
           { role: 'user', content: prompt },
         ],
@@ -120,19 +121,35 @@ async function runCli(): Promise<void> {
   const raw = await fs.readFile(CURRENT_BATCH_PATH, 'utf-8');
   const batch = JSON.parse(raw) as PropertyListing[];
 
+  const isLegacyEnglish = (text?: string): boolean => {
+    if (!text) return true;
+    const t = text.trim();
+    return (
+      /^(From\s+(Pag-IBIG|BDO|BPI|Security Bank)|Listed by\s+BDO|BPI Buena Mano (offers|brings|highlights)|In\s+[A-Z][\w\s]+,|A strong entry-level|BDO (presents|lists|offers|highlights)|For volume affordable|Security Bank (features|lists)|Near Calamba|Close to Clark|Rounding out this week)/i.test(
+        t,
+      ) && !/\b(mula sa|tingnan natin|paalala lang|nasa around|bago ang|galing sa|unoccupied na ito|dito)\b/i.test(t)
+    );
+  };
+
+  let updatedCount = 0;
   for (let i = 0; i < batch.length; i += 1) {
     const item = batch[i];
-    if (!item.narrationScript || process.argv.includes('--force')) {
-      console.log(`[ScriptGen] (${i + 1}/${batch.length}) ${item.location.city} (${item.source})`);
+    if (
+      !item.narrationScript ||
+      process.argv.includes('--force') ||
+      isLegacyEnglish(item.narrationScript)
+    ) {
+      console.log(`[ScriptGen] (${i + 1}/${batch.length}) ${item.location.city} (${item.source}) -> Taglish`);
       item.narrationScript = await generateNarrationScript(item);
       const wordCount = item.narrationScript.split(/\s+/).filter(Boolean).length;
-      const estimatedSeconds = Math.max(14, Math.min(22, wordCount / 2.6 + 1.0));
-      item.durationInFrames = Math.ceil(estimatedSeconds * 30);
+      const estimatedSeconds = Math.max(14, Math.min(22, wordCount / 2.55 + 1.0));
+      item.durationInFrames = Math.ceil(estimatedSeconds * FPS);
+      updatedCount += 1;
     }
   }
 
   await fs.writeFile(CURRENT_BATCH_PATH, JSON.stringify(batch, null, 2));
-  console.log(`[ScriptGen] Updated scripts for ${batch.length} properties.`);
+  console.log(`[ScriptGen] Updated ${updatedCount}/${batch.length} scripts to Taglish (${FPS}fps).`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

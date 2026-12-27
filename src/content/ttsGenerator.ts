@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { parseFile } from 'music-metadata';
+import { normalizeForTaglishTts } from './pronunciation.js';
 import { buildFallbackScript } from './scriptGenerator.js';
 import type { PropertyListing } from '../scraper/types.js';
 
@@ -11,8 +12,11 @@ const execFileAsync = promisify(execFile);
 const CURRENT_BATCH_PATH = path.resolve(process.cwd(), 'data', 'current_batch.json');
 const AUDIO_DIR = path.resolve(process.cwd(), 'public', 'audio');
 
-const FPS = 30;
+const FPS = 24;
 const PADDING_SECONDS = 1.0;
+const INTRO_OUTRO_FRAMES = 240; // Intro (120) + Outro (120) @ 24fps
+const DEFAULT_EDGE_VOICE = 'fil-PH-BlessicaNeural';
+const EDGE_TTS_RATE = '-4%';
 
 type TtsEngine = 'edge-tts' | 'openai';
 
@@ -21,11 +25,13 @@ async function synthesizeWithEdgeTts(
   outputPath: string,
   voice: string,
 ): Promise<void> {
+  const spokenText = normalizeForTaglishTts(text);
   await execFileAsync('edge-tts', [
     '--voice',
     voice,
+    `--rate=${EDGE_TTS_RATE}`,
     '--text',
-    text,
+    spokenText,
     '--write-media',
     outputPath,
   ]);
@@ -49,7 +55,7 @@ async function synthesizeWithOpenAi(
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini-tts',
-      voice: voice || 'alloy',
+      voice: voice || 'nova',
       input: text,
       format: 'mp3',
     }),
@@ -95,10 +101,10 @@ async function run(): Promise<void> {
   const batch = JSON.parse(raw) as PropertyListing[];
 
   const engine = (process.env.TTS_ENGINE === 'openai' ? 'openai' : 'edge-tts') as TtsEngine;
-  const edgeVoice = process.env.EDGE_TTS_VOICE || 'en-PH-JamesNeural';
-  const openAiVoice = process.env.OPENAI_TTS_VOICE || 'alloy';
+  const edgeVoice = process.env.EDGE_TTS_VOICE || DEFAULT_EDGE_VOICE;
+  const openAiVoice = process.env.OPENAI_TTS_VOICE || 'nova';
 
-  let totalFrames = 300; // Intro (150) + Outro (150)
+  let totalFrames = INTRO_OUTRO_FRAMES;
 
   for (let i = 0; i < batch.length; i += 1) {
     const listing = batch[i];
@@ -114,7 +120,7 @@ async function run(): Promise<void> {
     listing.narrationScript = narration;
 
     console.log(
-      `[TTS] (${i + 1}/${batch.length}) Generating ${fileName} via ${engine}`,
+      `[TTS] (${i + 1}/${batch.length}) Generating ${fileName} via ${engine} (${engine === 'edge-tts' ? `${edgeVoice} @ ${EDGE_TTS_RATE}` : openAiVoice})`,
     );
 
     if (engine === 'openai') {
@@ -136,7 +142,7 @@ async function run(): Promise<void> {
 
   const totalMinutes = (totalFrames / FPS / 60).toFixed(2);
   console.log(
-    `[TTS] Completed ${batch.length} MP3 clips. Total video runtime: ${totalFrames} frames (${totalMinutes} mins).`,
+    `[TTS] Completed ${batch.length} MP3 clips. Total video runtime: ${totalFrames} frames @ ${FPS}fps (${totalMinutes} mins).`,
   );
 }
 

@@ -33,8 +33,11 @@ const ALLOWED_PIPELINE_FILES = [
   'src/scraper/banks.ts',
   'src/scraper/index.ts',
   'src/content/scriptGenerator.ts',
+  'src/content/pronunciation.ts',
   'src/content/ttsGenerator.ts',
   'src/content/ambientGenerator.ts',
+  'src/data/philippinesMap.ts',
+  'src/components/PhilippinesZoomMap.tsx',
   'src/remotion/index.ts',
   'src/remotion/Root.tsx',
   'src/remotion/MainVideo.tsx',
@@ -96,19 +99,19 @@ function sanitizeUrl(url: string | undefined): string {
 function buildTemplateNarration(listing: PropertyListing): string {
   const ppsqm = getPricePerSqm(listing);
   const pricePhrase = ppsqm
-    ? `roughly ${ppsqm.toLocaleString('en-PH')} pesos per square meter`
-    : 'competitive entry pricing';
+    ? `nasa around ${ppsqm.toLocaleString('en-PH')} pesos per square meter`
+    : 'sulit na entry pricing';
   const occPhrase =
     listing.occupancyStatus === 'Unoccupied'
-      ? 'The property is unoccupied, enabling smooth turnover for flip or rental buyers.'
+      ? 'Unoccupied na ito, kaya mas madali ang turnover para sa flip or rental buyers.'
       : listing.occupancyStatus === 'Occupied'
-        ? 'Note that it is currently occupied, so factor settlement timelines and legal reserves before advising clients to bid.'
-        : 'Confirm occupancy status via site ocular inspection prior to submitting an offer.';
+        ? 'Paalala lang, occupied pa ang unit, kaya isama sa budget ang settlement timeline bago mag-bid.'
+        : 'I-check muna ang occupancy status via ocular inspection bago mag-submit ng offer.';
   const deadlinePhrase = listing.biddingDeadline
-    ? `Submit formal bids before ${listing.biddingDeadline}.`
-    : 'Confirm the active submission cutoff with the institution.';
+    ? `I-submit ang formal bid bago ang ${listing.biddingDeadline}.`
+    : 'I-confirm ang active submission cutoff sa institution.';
 
-  return `From ${listing.source}, review this ${listing.propertyType} in ${listing.location.city}, ${listing.location.province}. Minimum bid starts at ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, averaging ${pricePhrase}. ${occPhrase} ${deadlinePhrase}`;
+  return `Mula sa ${listing.source}, tingnan natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province}. Ang minimum bid ay nasa ${listing.minimumBidPrice.toLocaleString('en-PH')} pesos, o ${pricePhrase}. ${occPhrase} ${deadlinePhrase}`;
 }
 
 function estimateFramesFromScript(script: string): {
@@ -116,8 +119,8 @@ function estimateFramesFromScript(script: string): {
   durationInFrames: number;
 } {
   const words = script.trim().split(/\s+/).filter(Boolean).length;
-  const seconds = Math.max(12, Math.min(24, Number((words / 2.75).toFixed(1))));
-  const durationInFrames = Math.ceil((seconds + 1.0) * 30);
+  const seconds = Math.max(13, Math.min(22, Number((words / 2.55).toFixed(1))));
+  const durationInFrames = Math.ceil((seconds + 1.0) * 24);
   return { audioDurationSeconds: seconds, durationInFrames };
 }
 
@@ -163,7 +166,7 @@ async function createApp() {
           occupiedCount: listings.filter((l) => l.occupancyStatus === 'Occupied').length,
           unknownCount: listings.filter((l) => l.occupancyStatus === 'Unknown').length,
           totalDurationFrames,
-          totalDurationSeconds: Math.round(totalDurationFrames / (settings.fps || 30)),
+          totalDurationSeconds: Math.round(totalDurationFrames / (settings.fps || 24)),
         },
         capabilities: {
           geminiConfigured: Boolean(getGeminiClient()),
@@ -394,7 +397,7 @@ async function createApp() {
 
         const ppsqm = getPricePerSqm(listing);
         const prompt = [
-          'Write a crisp 45 to 55 word voiceover pitch for licensed Philippine real estate brokers.',
+          'Write a warm, natural, conversational Taglish (mix of everyday Filipino and English) voiceover pitch of 45 to 55 words for Philippine real estate buyers and brokers.',
           `Institution: ${listing.source}`,
           `Property Type: ${listing.propertyType}`,
           `Location: ${listing.location.fullAddress}`,
@@ -403,14 +406,14 @@ async function createApp() {
           `Indicative Price/sqm: ${ppsqm ? `PHP ${ppsqm.toLocaleString('en-PH')}` : 'N/A'}`,
           `Occupancy Status: ${listing.occupancyStatus}`,
           `Bidding Deadline: ${listing.biddingDeadline ?? 'Confirm cutoff'}`,
-          'Rules: Mention price per sqm value, give a realistic warning or advantage on occupancy status, state the bidding deadline, and return plain spoken English only (no markdown, no bullets, no emojis).',
+          'Rules: Mention price per sqm value, give a realistic note or warning on occupancy status, state the bidding deadline, and return plain spoken Taglish only (no markdown, no bullets, no emojis).',
         ].join('\n');
 
         const interaction = await ai.interactions.create({
           model: 'gemini-helium',
           input: prompt,
           system_instruction:
-            'You are a senior Philippine real estate investment analyst creating spoken video narration for brokers.',
+            'You are a friendly, trustworthy female Philippine real estate host creating smooth Taglish voiceover scripts (45–55 words) with natural pacing.',
           store: false,
         });
 
@@ -576,7 +579,7 @@ async function createApp() {
         listings,
         videoUrl: safeVideoUrl || undefined,
         visualMode: settings.visualMode ?? 'safe-cards',
-        fps: settings.fps || 30,
+        fps: settings.fps || 24,
         settings,
       });
 

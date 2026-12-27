@@ -22,8 +22,11 @@ const SETTINGS_PATH = path.resolve(process.cwd(), 'data', 'settings.json');
 async function uploadToGitHubRelease(filePath: string): Promise<string> {
   const repo = process.env.GITHUB_REPOSITORY || process.env.GH_REPO;
   const dateStamp = new Date().toISOString().slice(0, 10);
+  const runSuffix = process.env.GITHUB_RUN_NUMBER
+    ? `-r${process.env.GITHUB_RUN_NUMBER}`
+    : '';
   const tag = `weekly-${dateStamp}`;
-  const assetName = `PH-Foreclosed-Weekly-${dateStamp}.mp4`;
+  const assetName = `PH-Foreclosed-Weekly-720p-${dateStamp}${runSuffix}.mp4`;
 
   if (!repo) {
     throw new Error('GITHUB_REPOSITORY (or GH_REPO) is required for github-release uploads.');
@@ -46,7 +49,7 @@ async function uploadToGitHubRelease(filePath: string): Promise<string> {
       '--title',
       `Weekly Foreclosed Briefing (${dateStamp})`,
       '--notes',
-      'Automated 1080p/30fps copyright-free Philippine foreclosed property briefing video ready for manual YouTube and Facebook upload.',
+      'Automated 720p/24fps Taglish copyright-free Philippine foreclosed property briefing video with animated PH zoom map, ready for manual YouTube and Facebook upload.',
     ]);
   }
 

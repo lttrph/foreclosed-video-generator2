@@ -27,10 +27,10 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
   const { fps } = useVideoConfig();
 
   const titleProgress = spring({ frame, fps, config: { damping: 18 } });
-  const opacity = interpolate(frame, [0, 18], [0, 1], {
+  const opacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateRight: 'clamp',
   });
-  const translateY = interpolate(titleProgress, [0, 1], [32, 0]);
+  const translateY = interpolate(titleProgress, [0, 1], [24, 0]);
 
   const unoccupiedCount = listings.filter(
     (item) => item.occupancyStatus === 'Unoccupied',
@@ -46,7 +46,7 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
       style={{
         background: 'linear-gradient(135deg, #0B1220 0%, #0F172A 55%, #0D2B22 100%)',
         color: '#F8FAFC',
-        padding: '88px 96px',
+        padding: '58px 64px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -61,11 +61,11 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
           opacity,
         }}
       >
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>
+        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
           {settings.brokerageName}
         </div>
-        <div style={{ fontSize: 22, color: '#94A3B8', fontWeight: 500 }}>
-          {weekLabel}
+        <div style={{ fontSize: 16, color: '#94A3B8', fontWeight: 500 }}>
+          {weekLabel} · 720p HD
         </div>
       </div>
 
@@ -73,24 +73,24 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
         style={{
           opacity,
           transform: `translateY(${translateY}px)`,
-          maxWidth: 1320,
+          maxWidth: 920,
         }}
       >
         <div
           style={{
-            fontSize: 22,
+            fontSize: 16,
             color: '#6EE7B7',
             fontWeight: 600,
-            marginBottom: 20,
+            marginBottom: 14,
             letterSpacing: '0.02em',
           }}
         >
-          Weekly Philippine Acquired Assets Report
+          Weekly Philippine Acquired Assets Report · Taglish Edition
         </div>
         <h1
           style={{
-            fontSize: 82,
-            lineHeight: 1.06,
+            fontSize: 54,
+            lineHeight: 1.08,
             fontWeight: 700,
             margin: 0,
             letterSpacing: '-0.03em',
@@ -100,11 +100,11 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
         </h1>
         <p
           style={{
-            fontSize: 30,
+            fontSize: 21,
             lineHeight: 1.45,
             color: '#CBD5E1',
-            marginTop: 28,
-            maxWidth: 1080,
+            marginTop: 18,
+            maxWidth: 780,
           }}
         >
           {settings.videoSubtitle}
@@ -115,19 +115,19 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 32,
+          gap: 24,
           borderTop: '1px solid rgba(148,163,184,0.28)',
-          paddingTop: 36,
+          paddingTop: 24,
           opacity,
         }}
       >
         <div>
-          <div style={{ fontSize: 20, color: '#94A3B8', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
             Lowest Minimum Bid
           </div>
           <div
             style={{
-              fontSize: 44,
+              fontSize: 30,
               fontWeight: 700,
               fontFamily: 'JetBrains Mono, monospace',
             }}
@@ -136,12 +136,12 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 20, color: '#94A3B8', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
             Unoccupied & Ready
           </div>
           <div
             style={{
-              fontSize: 44,
+              fontSize: 30,
               fontWeight: 700,
               fontFamily: 'JetBrains Mono, monospace',
               color: '#6EE7B7',
@@ -151,12 +151,12 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 20, color: '#94A3B8', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
             Active Institutions
           </div>
           <div
             style={{
-              fontSize: 44,
+              fontSize: 30,
               fontWeight: 700,
               fontFamily: 'JetBrains Mono, monospace',
             }}

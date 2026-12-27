@@ -37,7 +37,7 @@ const NAV_ITEMS: Array<{
 
 const SECTION_TITLE: Record<NavSection, string> = {
   overview: 'Pipeline Overview',
-  studio: '1080p Video Studio Preview',
+  studio: '720p Video Studio Preview',
   listings: 'Active Weekly Batch',
   code: 'Automation Pipeline Code',
   settings: 'Branding & Automation Settings',

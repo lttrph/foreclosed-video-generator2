@@ -16,7 +16,7 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
   totalListings,
 }) => {
   const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 18], [0, 1], {
+  const opacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateRight: 'clamp',
   });
 
@@ -25,7 +25,7 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
       style={{
         background: 'linear-gradient(135deg, #0D2B22 0%, #0F172A 60%, #0B1220 100%)',
         color: '#F8FAFC',
-        padding: '96px',
+        padding: '64px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -33,14 +33,14 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
         fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif',
       }}
     >
-      <div style={{ fontSize: 28, fontWeight: 700, color: '#6EE7B7' }}>
+      <div style={{ fontSize: 20, fontWeight: 700, color: '#6EE7B7' }}>
         {settings.brokerageName}
       </div>
 
-      <div style={{ maxWidth: 1200 }}>
+      <div style={{ maxWidth: 820 }}>
         <h2
           style={{
-            fontSize: 72,
+            fontSize: 48,
             fontWeight: 700,
             lineHeight: 1.08,
             margin: 0,
@@ -49,7 +49,7 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
         >
           Ready to Represent Buyers on These {totalListings} Foreclosed Assets?
         </h2>
-        <p style={{ fontSize: 28, color: '#CBD5E1', marginTop: 28, lineHeight: 1.45 }}>
+        <p style={{ fontSize: 20, color: '#CBD5E1', marginTop: 18, lineHeight: 1.45 }}>
           Request official bidding forms, title verification checklists, and site
           inspection schedules directly through our acquisition desk.
         </p>
@@ -59,34 +59,34 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
         style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
-          gap: 32,
+          gap: 24,
           borderTop: '1px solid rgba(148,163,184,0.28)',
-          paddingTop: 36,
+          paddingTop: 24,
         }}
       >
         <div>
-          <div style={{ fontSize: 20, color: '#94A3B8', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
             Accredited Broker Lead
           </div>
-          <div style={{ fontSize: 34, fontWeight: 700 }}>{settings.agentName}</div>
-          <div style={{ fontSize: 22, color: '#CBD5E1', marginTop: 6 }}>
+          <div style={{ fontSize: 24, fontWeight: 700 }}>{settings.agentName}</div>
+          <div style={{ fontSize: 16, color: '#CBD5E1', marginTop: 4 }}>
             {settings.agentLicense}
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 20, color: '#94A3B8', marginBottom: 8 }}>
+          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
             Direct Bid Desk
           </div>
           <div
             style={{
-              fontSize: 30,
+              fontSize: 20,
               fontWeight: 600,
               fontFamily: 'JetBrains Mono, monospace',
             }}
           >
             {settings.contactPhone} · {settings.contactEmail}
           </div>
-          <div style={{ fontSize: 22, color: '#6EE7B7', marginTop: 6 }}>
+          <div style={{ fontSize: 16, color: '#6EE7B7', marginTop: 4 }}>
             {settings.ctaUrl}
           </div>
         </div>

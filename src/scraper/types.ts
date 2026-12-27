@@ -62,21 +62,21 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   contactPhone: '+63 917 555 0148',
   contactEmail: 'acquisitions@primeassetrealty.ph',
   ctaUrl: 'https://primeassetrealty.ph/bid-desk',
-  videoSubtitle: 'Weekly Foreclosed Asset Briefing for Brokers & Investors',
+  videoSubtitle: 'Weekly Foreclosed Asset Briefing · Taglish Edition (720p HD)',
   targetRegions: ['Metro Manila', 'Luzon', 'Visayas', 'Mindanao'],
   ttsEngine: 'edge-tts',
-  edgeVoice: 'en-PH-JamesNeural',
+  edgeVoice: 'fil-PH-BlessicaNeural',
   ambientVolume: 0.08,
   includeProceduralMusic: true,
   visualMode: 'safe-cards',
-  fps: 30,
+  fps: 24,
   targetBatchSize: 30,
   weeklyScheduleLabel: 'Every Monday · 08:00 AM PHT',
 };
 
-export const INTRO_DURATION_FRAMES = 150;
-export const OUTRO_DURATION_FRAMES = 150;
-export const DEFAULT_SLIDE_FRAMES = 540; // 18s @ 30fps
+export const INTRO_DURATION_FRAMES = 120; // 5s @ 24fps
+export const OUTRO_DURATION_FRAMES = 120; // 5s @ 24fps
+export const DEFAULT_SLIDE_FRAMES = 432; // 18s @ 24fps
 
 export function formatPhp(amount: number): string {
   return `₱${Math.round(amount).toLocaleString('en-PH')}`;
@@ -101,7 +101,7 @@ export function getTotalDurationFrames(listings: PropertyListing[]): number {
   return INTRO_DURATION_FRAMES + slidesFrames + OUTRO_DURATION_FRAMES;
 }
 
-export function formatFramesToTimecode(frames: number, fps = 30): string {
+export function formatFramesToTimecode(frames: number, fps = 24): string {
   const totalSeconds = Math.max(0, Math.floor(frames / fps));
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;

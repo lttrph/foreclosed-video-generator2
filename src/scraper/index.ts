@@ -9,7 +9,7 @@ const SEEN_IDS_PATH = path.join(DATA_DIR, 'seen_ids.json');
 const CURRENT_BATCH_PATH = path.join(DATA_DIR, 'current_batch.json');
 
 const TARGET_BATCH_SIZE = 30;
-const DEFAULT_SLIDE_FRAMES = 540; // ~18 seconds @ 30fps -> 30 * 18s = 9m00s
+const DEFAULT_SLIDE_FRAMES = 432; // ~18 seconds @ 24fps -> 30 * 18s = 9m00s
 
 async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
   try {

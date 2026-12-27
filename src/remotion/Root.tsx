@@ -12,10 +12,15 @@ import {
   type StudioSettings,
 } from '../scraper/types';
 
+const VIDEO_WIDTH = 1280;
+const VIDEO_HEIGHT = 720;
+const VIDEO_FPS = 24;
+
 const listings = batchData as PropertyListing[];
 const settings: StudioSettings = {
   ...DEFAULT_STUDIO_SETTINGS,
   ...(settingsData as Partial<StudioSettings>),
+  fps: VIDEO_FPS,
 };
 
 function computeTotalFrames(items: PropertyListing[]): number {
@@ -43,17 +48,17 @@ export const RemotionRoot: React.FC = () => {
       id="MainVideo"
       component={MainVideo as unknown as React.FC<Record<string, unknown>>}
       durationInFrames={totalDurationInFrames}
-      fps={30}
-      width={1920}
-      height={1080}
+      fps={VIDEO_FPS}
+      width={VIDEO_WIDTH}
+      height={VIDEO_HEIGHT}
       defaultProps={defaultProps as unknown as Record<string, unknown>}
       calculateMetadata={({ props }) => {
         const typed = props as unknown as MainVideoProps;
         return {
           durationInFrames: computeTotalFrames(typed.listings ?? listings),
-          fps: 30,
-          width: 1920,
-          height: 1080,
+          fps: VIDEO_FPS,
+          width: VIDEO_WIDTH,
+          height: VIDEO_HEIGHT,
         };
       }}
     />
