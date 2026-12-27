@@ -26,7 +26,7 @@ async function generateOriginalAmbientTrack(durationSeconds = 60): Promise<void>
     '-f',
     'lavfi',
     '-i',
-    `aevalsrc='${expression}':s=44100:d=${durationSeconds}`,
+    `aevalsrc=${expression}:s=44100:d=${durationSeconds}`,
     '-af',
     `lowpass=f=680,afade=t=in:st=0:d=3,afade=t=out:st=${durationSeconds - 3}:d=3,volume=0.35`,
     '-codec:a',

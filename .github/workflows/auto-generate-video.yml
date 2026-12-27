@@ -32,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Setup Python 3.11 for free edge-tts
         uses: actions/setup-python@v5
@@ -44,11 +43,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install --no-cache-dir edge-tts
+          edge-tts --version
 
       - name: Install Node dependencies & free pipeline packages
         run: |
-          npm ci || npm install
-          npm install --no-save playwright pdf-parse remotion @remotion/cli @remotion/renderer music-metadata googleapis
+          npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps playwright pdf-parse@1.1.1 remotion @remotion/cli @remotion/renderer music-metadata googleapis
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
