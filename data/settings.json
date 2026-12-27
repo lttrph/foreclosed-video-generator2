@@ -1,0 +1,18 @@
+{
+  "brokerageName": "Prime Asset Realty PH",
+  "agentName": "Marco Villanueva, REB",
+  "agentLicense": "PRC License No. 0031842",
+  "contactPhone": "+63 917 555 0148",
+  "contactEmail": "acquisitions@primeassetrealty.ph",
+  "ctaUrl": "https://primeassetrealty.ph/bid-desk",
+  "videoSubtitle": "Weekly Foreclosed Asset Briefing for Brokers & Investors",
+  "targetRegions": ["Metro Manila", "Luzon", "Visayas", "Mindanao"],
+  "ttsEngine": "edge-tts",
+  "edgeVoice": "en-PH-JamesNeural",
+  "ambientVolume": 0.08,
+  "includeProceduralMusic": true,
+  "visualMode": "safe-cards",
+  "fps": 30,
+  "targetBatchSize": 30,
+  "weeklyScheduleLabel": "Every Monday · 08:00 AM PHT"
+}

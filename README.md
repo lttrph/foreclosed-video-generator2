@@ -1,11 +1,52 @@
-<div align="center">
+# Automated Philippine Foreclosed Property Video Generator (100% Free Stack)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A zero-cost automated TypeScript pipeline and studio dashboard that scrapes newly listed foreclosed residential properties from **Pag-IBIG Fund (Acquired Assets)**, **BDO Unibank**, **BPI Buena Mano**, and **Security Bank**, deduplicates them against `data/seen_ids.json`, generates broker-ready narration with **free `edge-tts`**, synthesizes **100% original copyright-free ambient music**, renders an 8–10 minute **1920x1080 / 30fps** Remotion video, publishes a free downloadable MP4 link via **GitHub Releases**, and sends an alert to **Discord** so you can manually upload and monetize on **YouTube** and **Facebook**.
 
-  <h1>Built with AI Studio</h2>
+## Zero-Cost Stack
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+| Component | Tool | Cost |
+| --- | --- | --- |
+| Web Scraping | Playwright + `pdf-parse` | Free |
+| Narration Scripts | Built-in deterministic template (optional free-tier `GEMINI_API_KEY`) | Free |
+| Voiceover Audio | Microsoft `edge-tts` (`en-PH-JamesNeural` / `en-PH-RosaNeural`) | Free |
+| Background Music | Procedural FFmpeg sine-pad synth (`src/content/ambientGenerator.ts`) | Free & 100% Original |
+| Visual Slides | Data-driven original vector graphic cards (`visualMode: "safe-cards"`) | Free & Copyright-Safe |
+| Video Rendering | Remotion on GitHub Actions (`ubuntu-latest`) | Free |
+| Video Hosting & Link | GitHub Releases (or optional free 15GB Google Drive) | Free |
+| Alerts | Discord Webhook | Free |
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Copyright & Monetization Safety (YouTube & Facebook)
 
-</div>
+1. **Zero Content ID Music Claims**: Background audio is mathematically synthesized from sine waves inside `src/content/ambientGenerator.ts` during each run—no third-party tracks, loops, or stock samples.
+2. **Zero Third-Party Photo Copyright Risks**: By default, `visualMode` is set to **`safe-cards`**, rendering original dark-slate architectural infographic cards with minimum bid vs. market estimate charts, price/sqm breakdowns, and occupancy badges instead of scraping copyrighted bank/Pag-IBIG photos. Only switch to `downloaded-photos` if you hold explicit permission to republish listing photography.
+3. **Avoiding "Reused Content" Flags**: Before uploading manually to YouTube or Facebook, copy the ready-made timestamped chapters and description from the **Video Studio → YouTube & Facebook Upload Kit** and consider adding a short original voice intro or market commentary note.
+
+## Required GitHub Repository Secrets
+
+Go to **Settings → Secrets and variables → Actions** and add:
+
+- `DISCORD_WEBHOOK_URL` *(required for Discord alerts)*: Create a webhook in your Discord server under **Channel Settings → Integrations → Webhooks → New Webhook**.
+- `GEMINI_API_KEY` *(optional, free tier)*: Upgrades narration scripts from the deterministic template to AI-written investor pitches.
+- `GDRIVE_FOLDER_ID` & `GOOGLE_SERVICE_ACCOUNT_JSON` *(optional)*: Only needed if you switch `upload_target` from `github-release` to `gdrive`.
+
+Note: GitHub Actions automatically provides `GITHUB_TOKEN` to publish the MP4 to a free **GitHub Release** and send its direct download URL to Discord. The MP4 is never committed to Git history.
+
+## Local CLI Commands
+
+```bash
+# Start the dashboard & live video preview studio
+npm run dev
+
+# Optional: install headless scraping & rendering packages for local CLI runs
+npm install --no-save playwright pdf-parse remotion @remotion/cli @remotion/renderer music-metadata googleapis
+npx playwright install chromium
+
+# Execute the 100% free pipeline locally
+npm run scrape
+npm run generate-scripts
+npm run generate-audio
+npm run generate-ambient
+npm run render-video
+npm run upload
+npm run notify-discord
+```

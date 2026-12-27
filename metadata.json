@@ -1,0 +1,6 @@
+{
+  "name": "PinoyForeclose Studio",
+  "description": "Automated Philippine foreclosed property video generator and brokerage pipeline dashboard for Pag-IBIG, BDO, BPI, and Security Bank listings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

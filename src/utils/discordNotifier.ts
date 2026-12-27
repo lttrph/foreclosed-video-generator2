@@ -1,0 +1,187 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  formatFramesToTimecode,
+  formatPhp,
+  getTotalDurationFrames,
+  type PropertyListing,
+  type StudioSettings,
+} from '../scraper/types';
+import { buildPublishingUploadKit, buildYoutubeChapters } from './uploadKit';
+
+export { buildPublishingUploadKit, buildYoutubeChapters };
+
+export interface DiscordAlertPayload {
+  webhookUrl: string;
+  listings: PropertyListing[];
+  videoUrl?: string;
+  visualMode?: 'safe-cards' | 'downloaded-photos';
+  titleOverride?: string;
+  fps?: number;
+  settings?: Partial<StudioSettings>;
+}
+
+export function isValidDiscordWebhookUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const allowedHosts = new Set([
+      'discord.com',
+      'ptb.discord.com',
+      'canary.discord.com',
+      'discordapp.com',
+    ]);
+    return (
+      allowedHosts.has(parsed.hostname) &&
+      parsed.pathname.startsWith('/api/webhooks/')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function sendDiscordVideoAlert(
+  payload: DiscordAlertPayload,
+): Promise<{ status: number }> {
+  const {
+    webhookUrl,
+    listings,
+    videoUrl,
+    visualMode = 'safe-cards',
+    titleOverride,
+    fps = 30,
+    settings,
+  } = payload;
+
+  if (!isValidDiscordWebhookUrl(webhookUrl)) {
+    throw new Error(
+      'DISCORD_WEBHOOK_URL must be a valid https://discord.com/api/webhooks/... URL.',
+    );
+  }
+
+  const totalFrames = getTotalDurationFrames(listings);
+  const runtime = formatFramesToTimecode(totalFrames, fps);
+  const unoccupiedCount = listings.filter(
+    (l) => l.occupancyStatus === 'Unoccupied',
+  ).length;
+  const lowestBid =
+    listings.length > 0
+      ? Math.min(...listings.map((l) => l.minimumBidPrice))
+      : 0;
+  const kit = buildPublishingUploadKit(listings, settings, fps);
+
+  const videoLinkField = videoUrl
+    ? `[Download Weekly MP4 Video](${videoUrl})`
+    : 'No remote MP4 URL attached (preview/test mode — check GitHub Actions Release/Artifact).';
+
+  const body = {
+    username: 'PinoyForeclose Studio',
+    content: videoUrl
+      ? `Weekly foreclosed property video ready for manual YouTube & Facebook upload: ${videoUrl}`
+      : 'Weekly foreclosed property briefing alert & publishing kit ready.',
+    embeds: [
+      {
+        title: titleOverride || kit.hookTitle,
+        description: `${videoLinkField}\n\nReady for manual **YouTube & Facebook** upload with monetization-safe assets.`,
+        color: 0x0f766e,
+        fields: [
+          {
+            name: 'Batch & Runtime',
+            value: `${listings.length} properties · ${unoccupiedCount} unoccupied · ${runtime}`,
+            inline: true,
+          },
+          {
+            name: 'Lowest Min Bid',
+            value: lowestBid > 0 ? formatPhp(lowestBid) : '—',
+            inline: true,
+          },
+          {
+            name: 'Copyright Status',
+            value:
+              visualMode === 'safe-cards'
+                ? 'Safe: Original cards + procedural audio'
+                : 'Photo mode — verify rights before monetizing',
+            inline: true,
+          },
+          {
+            name: `Hook Title (${kit.hookTitle.length}/100 chars)`,
+            value: kit.hookTitle,
+            inline: false,
+          },
+          {
+            name: `Tags & Hashtags (${kit.hashtagsAndKeywords.length}/500 chars)`,
+            value: `\`\`\`\n${kit.hashtagsAndKeywords}\n\`\`\``,
+            inline: false,
+          },
+          {
+            name: 'Thumbnail Prompt 1',
+            value: kit.thumbnailPrompts[0].slice(0, 1000),
+            inline: false,
+          },
+          {
+            name: 'Thumbnail Prompt 2',
+            value: kit.thumbnailPrompts[1].slice(0, 1000),
+            inline: false,
+          },
+        ],
+        footer: {
+          text: '100% Free Pipeline · Edge-TTS + Procedural Audio + Remotion',
+        },
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  };
+
+  const res = await fetch(webhookUrl.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Discord webhook failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  return { status: res.status };
+}
+
+async function runCli(): Promise<void> {
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
+  if (!webhookUrl) {
+    console.log('[Discord] DISCORD_WEBHOOK_URL is unset. Skipping alert.');
+    return;
+  }
+
+  const batchPath = path.resolve(process.cwd(), 'data', 'current_batch.json');
+  const raw = await fs.readFile(batchPath, 'utf-8');
+  const listings = JSON.parse(raw) as PropertyListing[];
+
+  let videoUrl = process.env.VIDEO_DOWNLOAD_URL?.trim();
+  if (!videoUrl) {
+    try {
+      const latestUrl = await fs.readFile(
+        path.resolve(process.cwd(), 'out', 'video_url.txt'),
+        'utf-8',
+      );
+      videoUrl = latestUrl.trim();
+    } catch {
+      videoUrl = '';
+    }
+  }
+
+  await sendDiscordVideoAlert({
+    webhookUrl,
+    listings,
+    videoUrl: videoUrl || undefined,
+    visualMode: 'safe-cards',
+  });
+  console.log('[Discord] Alert sent successfully.');
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  runCli().catch((err) => {
+    console.error('[Discord] Fatal error:', err);
+    process.exit(1);
+  });
+}
