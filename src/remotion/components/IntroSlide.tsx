@@ -2,13 +2,13 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import { PhilippinesZoomMap } from '../../components/PhilippinesZoomMap';
 import {
   formatPhp,
   type PropertyListing,
@@ -37,9 +37,7 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
   const fade = interpolate(frame, [0, 16], [0, 1], { extrapolateRight: 'clamp' });
   const rise = spring({ frame, fps, config: { damping: 22, stiffness: 90 } });
   const translateY = interpolate(rise, [0, 1], [22, 0]);
-  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
-    extrapolateRight: 'clamp',
-  });
+  const progress = Math.min(1, frame / Math.max(1, durationInFrames));
   const lineScale = interpolate(frame, [8, 36], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -65,17 +63,27 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
     >
       {audioPath ? <Audio src={staticFile(audioPath.replace(/^\/+/, ''))} /> : null}
 
-      <Img
-        src={staticFile('assets/editorial/house-lot.jpg')}
+      {/* Clean stylized archipelago backdrop (no fake mockup house) */}
+      <div
         style={{
           position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          transform: `scale(${bgScale})`,
+          right: -40,
+          top: -20,
+          bottom: -20,
+          width: 720,
+          opacity: 0.72,
         }}
-      />
+      >
+        <PhilippinesZoomMap
+          city="Manila"
+          province="Metro Manila"
+          region="Metro Manila"
+          progress={progress}
+          width={760}
+          height={760}
+          zoomStrength={0.18}
+        />
+      </div>
 
       {/* Editorial warm obsidian vignette scrim */}
       <div
@@ -83,7 +91,7 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(105deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.82) 48%, rgba(11,12,16,0.42) 100%)',
+            'linear-gradient(105deg, rgba(11,12,16,0.98) 0%, rgba(11,12,16,0.88) 46%, rgba(11,12,16,0.32) 100%)',
         }}
       />
       <div
@@ -91,7 +99,7 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(180deg, rgba(11,12,16,0.6) 0%, rgba(11,12,16,0) 35%, rgba(11,12,16,0.88) 100%)',
+            'linear-gradient(180deg, rgba(11,12,16,0.55) 0%, rgba(11,12,16,0) 35%, rgba(11,12,16,0.86) 100%)',
         }}
       />
 

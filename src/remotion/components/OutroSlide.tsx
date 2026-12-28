@@ -2,11 +2,11 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
-  Img,
   interpolate,
   staticFile,
   useCurrentFrame,
 } from 'remotion';
+import { PhilippinesZoomMap } from '../../components/PhilippinesZoomMap';
 import type { StudioSettings } from '../../scraper/types';
 import { BROADCAST_THEME } from '../theme';
 
@@ -25,9 +25,9 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const opacity = interpolate(frame, [0, 14], [0, 1], { extrapolateRight: 'clamp' });
-  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.06], {
-    extrapolateRight: 'clamp',
-  });
+  const progress = Math.min(1, frame / Math.max(1, durationInFrames));
+  const channelUrl =
+    settings.ctaUrl?.trim() || 'https://www.youtube.com/@PrimeAssetRealtyPH';
 
   return (
     <AbsoluteFill
@@ -40,23 +40,32 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
     >
       {audioPath ? <Audio src={staticFile(audioPath.replace(/^\/+/, ''))} /> : null}
 
-      <Img
-        src={staticFile('assets/editorial/commercial.jpg')}
+      <div
         style={{
           position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          transform: `scale(${zoom})`,
+          right: -40,
+          top: -20,
+          bottom: -20,
+          width: 720,
+          opacity: 0.6,
         }}
-      />
+      >
+        <PhilippinesZoomMap
+          city="Cebu City"
+          province="Cebu"
+          region="Visayas"
+          progress={progress}
+          width={760}
+          height={760}
+          zoomStrength={0.16}
+        />
+      </div>
       <div
         style={{
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(120deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.84) 55%, rgba(11,12,16,0.68) 100%)',
+            'linear-gradient(120deg, rgba(11,12,16,0.98) 0%, rgba(11,12,16,0.9) 55%, rgba(11,12,16,0.38) 100%)',
         }}
       />
 
@@ -91,7 +100,7 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
               fontWeight: 600,
             }}
           >
-            Acquisition &amp; Bidding Desk
+            Weekly Property Updates
           </div>
           <h2
             style={{
@@ -103,7 +112,7 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
               letterSpacing: '-0.02em',
             }}
           >
-            Inquire on Any of These {totalListings} Foreclosed Properties
+            Follow {settings.brokerageName} for All {totalListings} Weekly Listings
           </h2>
           <p
             style={{
@@ -111,18 +120,20 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
               color: BROADCAST_THEME.inkMuted,
               marginTop: 20,
               lineHeight: 1.55,
-              maxWidth: 620,
+              maxWidth: 640,
             }}
           >
-            Message our desk for official bidding forms, title verification guidance, and scheduled site inspections. Subscribe for weekly updates.
+            Check the video description for official institution links and bidding reminders. Always verify titles, taxes, and occupancy directly with the issuing bank or Pag-IBIG branch.
           </p>
         </div>
 
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1.2fr',
-            gap: 40,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 24,
             borderTop: `1px solid ${BROADCAST_THEME.border}`,
             paddingTop: 26,
             maxWidth: 780,
@@ -138,45 +149,29 @@ export const OutroSlide: React.FC<OutroSlideProps> = ({
                 marginBottom: 6,
               }}
             >
-              Accredited Broker
+              YouTube Channel
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600 }}>{settings.agentName}</div>
-            <div style={{ fontSize: 14, color: BROADCAST_THEME.inkMuted, marginTop: 4 }}>
-              {settings.agentLicense}
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 500,
+                fontFamily: BROADCAST_THEME.mono,
+                color: BROADCAST_THEME.goldBright,
+              }}
+            >
+              {channelUrl}
             </div>
           </div>
 
-          <div>
-            <div
-              style={{
-                fontSize: 11,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                color: BROADCAST_THEME.inkSubtle,
-                marginBottom: 6,
-              }}
-            >
-              Direct Contact
-            </div>
-            <div
-              style={{
-                fontSize: 18,
-                fontWeight: 500,
-                fontFamily: BROADCAST_THEME.mono,
-                color: BROADCAST_THEME.ink,
-              }}
-            >
-              {settings.contactPhone} · {settings.contactEmail}
-            </div>
-            <div
-              style={{
-                fontSize: 15,
-                color: BROADCAST_THEME.goldBright,
-                marginTop: 6,
-              }}
-            >
-              {settings.ctaUrl}
-            </div>
+          <div
+            style={{
+              fontSize: 13,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: BROADCAST_THEME.inkMuted,
+            }}
+          >
+            Like · Subscribe · New Briefing Every Monday
           </div>
         </div>
       </AbsoluteFill>

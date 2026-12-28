@@ -19,8 +19,8 @@ import {
   estimateMonthlyAmortization,
   getActiveCaption,
   getDiscountPercent,
-  getEditorialImageForProperty,
   getOccupancyLabel,
+  getRealListingImagePath,
   getSmartHighlight,
 } from '../theme';
 
@@ -72,14 +72,13 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   const occupancy = getOccupancyLabel(property.occupancyStatus);
   const highlight = getSmartHighlight(property, allListings);
 
-  const editorialImage = getEditorialImageForProperty(property.propertyType);
-  const useDownloadedPhoto =
-    visualMode === 'downloaded-photos' && Boolean(property.imageUrl);
-  const resolvedImageSrc = useDownloadedPhoto
-    ? property.imageUrl.startsWith('/')
-      ? staticFile(property.imageUrl.replace(/^\/+/, ''))
-      : property.imageUrl
-    : staticFile(editorialImage);
+  const realPhotoPath = getRealListingImagePath(property.imageUrl);
+  const resolvedImageSrc = realPhotoPath
+    ? /^https?:\/\//i.test(realPhotoPath)
+      ? realPhotoPath
+      : staticFile(realPhotoPath)
+    : null;
+  const hasRealPhoto = Boolean(resolvedImageSrc);
 
   const activeCaption = getActiveCaption(property.narrationScript, progress, 82);
   const effectiveAudio = audioPath ?? property.audioPath ?? null;
@@ -106,35 +105,103 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           opacity: fadeIn,
         }}
       >
-        {/* Left: Full-bleed Architectural Photography + Minimal Route Map Inset */}
-        <div style={{ position: 'relative', overflow: 'hidden' }}>
-          <Img
-            src={resolvedImageSrc}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              transform: `scale(${zoom}) translateX(${panX}px)`,
-            }}
-          />
-
-          {/* Subtle gradient scrims for crisp edge harmony */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'linear-gradient(90deg, rgba(13,15,19,0.22) 0%, rgba(13,15,19,0.08) 70%, rgba(13,15,19,0.9) 100%)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'linear-gradient(180deg, rgba(13,15,19,0.52) 0%, rgba(13,15,19,0) 28%, rgba(13,15,19,0.86) 100%)',
-            }}
-          />
+        {/* Left: Real Scraped Photo (+ map inset) OR Full Zoomed PH Map (no fake houses) */}
+        <div style={{ position: 'relative', overflow: 'hidden', backgroundColor: BROADCAST_THEME.bg }}>
+          {hasRealPhoto && resolvedImageSrc ? (
+            <>
+              <Img
+                src={resolvedImageSrc}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  transform: `scale(${zoom}) translateX(${panX}px)`,
+                }}
+              />
+              {/* Subtle gradient scrims for crisp edge harmony */}
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(90deg, rgba(13,15,19,0.22) 0%, rgba(13,15,19,0.08) 70%, rgba(13,15,19,0.9) 100%)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(13,15,19,0.52) 0%, rgba(13,15,19,0) 28%, rgba(13,15,19,0.86) 100%)',
+                }}
+              />
+              {/* Map Inset with curved flight arc */}
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 72,
+                  left: 36,
+                  width: 170,
+                  height: 210,
+                  border: `1px solid ${BROADCAST_THEME.borderGold}`,
+                  overflow: 'hidden',
+                  backgroundColor: 'rgba(13, 15, 19, 0.9)',
+                }}
+              >
+                <PhilippinesZoomMap
+                  city={property.location.city}
+                  province={property.location.province}
+                  region={property.location.region}
+                  previousCity={previousListing?.location.city}
+                  previousProvince={previousListing?.location.province}
+                  previousRegion={previousListing?.location.region}
+                  progress={progress}
+                  width={220}
+                  height={270}
+                  zoomStrength={0.75}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ position: 'absolute', inset: 0 }}>
+                <PhilippinesZoomMap
+                  city={property.location.city}
+                  province={property.location.province}
+                  region={property.location.region}
+                  previousCity={previousListing?.location.city}
+                  previousProvince={previousListing?.location.province}
+                  previousRegion={previousListing?.location.region}
+                  progress={progress}
+                  width={760}
+                  height={720}
+                  zoomStrength={0.78}
+                />
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(13,15,19,0.55) 0%, rgba(13,15,19,0.08) 38%, rgba(13,15,19,0.82) 100%)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 72,
+                  left: 36,
+                  fontSize: 12,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(200, 193, 178, 0.78)',
+                }}
+              >
+                No official photo published · Verify on ocular inspection
+              </div>
+            </>
+          )}
 
           {/* Top-left brokerage index */}
           <div
@@ -156,33 +223,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             </span>
             <span style={{ opacity: 0.4 }}>·</span>
             <span>{brokerageName}</span>
-          </div>
-
-          {/* Tasteful Map Inset with curved flight arc */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 72,
-              left: 36,
-              width: 170,
-              height: 210,
-              border: `1px solid ${BROADCAST_THEME.borderGold}`,
-              overflow: 'hidden',
-              backgroundColor: 'rgba(13, 15, 19, 0.9)',
-            }}
-          >
-            <PhilippinesZoomMap
-              city={property.location.city}
-              province={property.location.province}
-              region={property.location.region}
-              previousCity={previousListing?.location.city}
-              previousProvince={previousListing?.location.province}
-              previousRegion={previousListing?.location.region}
-              progress={progress}
-              width={220}
-              height={270}
-              zoomStrength={0.75}
-            />
           </div>
 
           {/* Minimal caption strip anchored cleanly along bottom */}

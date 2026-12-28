@@ -122,8 +122,9 @@ export function buildPublishingUploadKit(
   const chapterCount = chaptersText.split('\n').length;
 
   const brokerageName = settings?.brokerageName || 'Prime Asset Realty PH';
-  const agentName = settings?.agentName || 'Marco Villanueva, REB';
-  const agentLicense = settings?.agentLicense || '';
+  const agentName = settings?.agentName?.trim() || '';
+  const agentLicense = settings?.agentLicense?.trim() || '';
+  const ctaUrl = settings?.ctaUrl?.trim() || 'https://www.youtube.com/@PrimeAssetRealtyPH';
 
   const seoDescription = [
     `Looking for below-market real estate in the Philippines? This week we break down ${count} newly listed foreclosed homes, townhouses, and condos from Pag-IBIG Fund (Acquired Assets), BDO, BPI Buena Mano, and Security Bank — starting at just ${lowestBid > 0 ? formatPhp(lowestBid) : 'affordable entry bids'}.`,
@@ -139,8 +140,7 @@ export function buildPublishingUploadKit(
     'Video Chapters:',
     chaptersText,
     '',
-    `Presented by ${brokerageName}${agentName ? ` · ${agentName}` : ''}${agentLicense ? ` (${agentLicense})` : ''}`,
-    'Music & Visuals: 100% original procedural audio bed and custom data briefing graphics (safe for monetization).',
+    `Subscribe to ${brokerageName}${agentName ? ` · ${agentName}` : ''}${agentLicense ? ` (${agentLicense})` : ''}: ${ctaUrl}`,
     '',
     '#ForeclosedPropertiesPH #PagIBIGAcquiredAssets #PhilippineRealEstate',
   ].join('\n');

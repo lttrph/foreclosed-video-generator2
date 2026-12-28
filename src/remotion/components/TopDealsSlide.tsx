@@ -7,12 +7,13 @@ import {
   staticFile,
   useCurrentFrame,
 } from 'remotion';
+import { PhilippinesZoomMap } from '../../components/PhilippinesZoomMap';
 import { formatPhp, type PropertyListing } from '../../scraper/types';
 import {
   BROADCAST_THEME,
   SOURCE_META,
   getDiscountPercent,
-  getEditorialImageForProperty,
+  getRealListingImagePath,
 } from '../theme';
 
 interface TopDealsSlideProps {
@@ -114,7 +115,13 @@ export const TopDealsSlide: React.FC<TopDealsSlideProps> = ({
           );
           const discount = getDiscountPercent(deal);
           const source = SOURCE_META[deal.source];
-          const imgPath = getEditorialImageForProperty(deal.propertyType);
+          const realPhotoPath = getRealListingImagePath(deal.imageUrl);
+          const imgSrc = realPhotoPath
+            ? /^https?:\/\//i.test(realPhotoPath)
+              ? realPhotoPath
+              : staticFile(realPhotoPath)
+            : null;
+          const progress = Math.min(1, frame / Math.max(1, durationInFrames));
 
           return (
             <div
@@ -129,22 +136,35 @@ export const TopDealsSlide: React.FC<TopDealsSlideProps> = ({
                 transform: `translateY(${itemLift}px)`,
               }}
             >
-              <div style={{ position: 'relative', height: 225, overflow: 'hidden' }}>
-                <Img
-                  src={staticFile(imgPath)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    transform: `scale(${zoom})`,
-                  }}
-                />
+              <div style={{ position: 'relative', height: 225, overflow: 'hidden', backgroundColor: BROADCAST_THEME.bg }}>
+                {imgSrc ? (
+                  <Img
+                    src={imgSrc}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      transform: `scale(${zoom})`,
+                    }}
+                  />
+                ) : (
+                  <PhilippinesZoomMap
+                    city={deal.location.city}
+                    province={deal.location.province}
+                    region={deal.location.region}
+                    progress={progress}
+                    width={360}
+                    height={225}
+                    zoomStrength={0.68}
+                  />
+                )}
                 <div
                   style={{
                     position: 'absolute',
                     inset: 0,
                     background:
-                      'linear-gradient(180deg, rgba(13,15,19,0.25) 0%, rgba(13,15,19,0.68) 100%)',
+                      'linear-gradient(180deg, rgba(13,15,19,0.22) 0%, rgba(13,15,19,0.58) 100%)',
+                    pointerEvents: 'none',
                   }}
                 />
                 <div

@@ -38,8 +38,8 @@ import {
   estimateMonthlyAmortization,
   getActiveCaption,
   getDiscountPercent,
-  getEditorialImageForProperty,
   getOccupancyLabel,
+  getRealListingImagePath,
   getRegionSlug,
   getSmartHighlight,
   groupListingsByRegion,
@@ -595,17 +595,22 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
             >
               {activeSegment.kind === 'intro' ? (
                 <div className="relative w-full h-full">
-                  <img
-                    src="/assets/editorial/house-lot.jpg"
-                    alt="Architectural residence exterior"
-                    className="absolute inset-0 w-full h-full object-cover"
-                    style={{ transform: `scale(${1 + localProgress * 0.06})` }}
-                  />
+                  <div className="absolute right-[-20px] top-[-10px] bottom-[-10px] w-[58%] opacity-70 pointer-events-none">
+                    <PhilippinesZoomMap
+                      city="Manila"
+                      province="Metro Manila"
+                      region="Metro Manila"
+                      progress={localProgress}
+                      width={600}
+                      height={560}
+                      zoomStrength={0.18}
+                    />
+                  </div>
                   <div
                     className="absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(105deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.82) 50%, rgba(11,12,16,0.42) 100%)',
+                        'linear-gradient(105deg, rgba(11,12,16,0.98) 0%, rgba(11,12,16,0.88) 46%, rgba(11,12,16,0.32) 100%)',
                     }}
                   />
                   <div className="relative h-full p-7 sm:p-11 flex flex-col justify-between">
@@ -711,13 +716,25 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                             backgroundColor: BROADCAST_THEME.bgElevated,
                           }}
                         >
-                          <div className="relative h-24 sm:h-32 overflow-hidden">
-                            <img
-                              src={`/${getEditorialImageForProperty(deal.propertyType)}`}
-                              alt={deal.location.city}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-b from-black/25 to-black/65" />
+                          <div className="relative h-24 sm:h-32 overflow-hidden" style={{ backgroundColor: BROADCAST_THEME.bg }}>
+                            {getRealListingImagePath(deal.imageUrl) ? (
+                              <img
+                                src={`/${getRealListingImagePath(deal.imageUrl)}`.replace(/^\/(https?:\/\/)/, '$1')}
+                                alt={deal.location.city}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <PhilippinesZoomMap
+                                city={deal.location.city}
+                                province={deal.location.province}
+                                region={deal.location.region}
+                                progress={localProgress}
+                                width={300}
+                                height={190}
+                                zoomStrength={0.68}
+                              />
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/60 pointer-events-none" />
                             <span
                               className="absolute top-2.5 left-3 text-sm sm:text-base font-semibold"
                               style={{ fontFamily: BROADCAST_THEME.serif, color: BROADCAST_THEME.goldBright }}
@@ -827,17 +844,22 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 </div>
               ) : activeSegment.kind === 'outro' ? (
                 <div className="relative w-full h-full">
-                  <img
-                    src="/assets/editorial/commercial.jpg"
-                    alt="Brokerage acquisition desk"
-                    className="absolute inset-0 w-full h-full object-cover"
-                    style={{ transform: `scale(${1 + localProgress * 0.05})` }}
-                  />
+                  <div className="absolute right-[-20px] top-[-10px] bottom-[-10px] w-[58%] opacity-60 pointer-events-none">
+                    <PhilippinesZoomMap
+                      city="Cebu City"
+                      province="Cebu"
+                      region="Visayas"
+                      progress={localProgress}
+                      width={600}
+                      height={560}
+                      zoomStrength={0.16}
+                    />
+                  </div>
                   <div
                     className="absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(120deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.84) 55%, rgba(11,12,16,0.68) 100%)',
+                        'linear-gradient(120deg, rgba(11,12,16,0.98) 0%, rgba(11,12,16,0.9) 55%, rgba(11,12,16,0.38) 100%)',
                     }}
                   />
                   <div className="relative h-full p-8 sm:p-12 flex flex-col justify-between">
@@ -849,32 +871,29 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                     </div>
                     <div className="max-w-xl">
                       <div className="text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style={{ color: BROADCAST_THEME.gold }}>
-                        Acquisition &amp; Bidding Desk
+                        Weekly Property Updates
                       </div>
                       <h2 className="text-2xl sm:text-4xl font-semibold leading-tight" style={{ fontFamily: BROADCAST_THEME.serif }}>
-                        Inquire on Any of These {listings.length} Foreclosed Properties
+                        Follow {settings.brokerageName} for All {listings.length} Weekly Listings
                       </h2>
                       <p className="mt-3 text-xs sm:text-sm leading-relaxed" style={{ color: BROADCAST_THEME.inkMuted }}>
-                        Message our desk for official bidding forms, title verification guidance, and scheduled site inspections.
+                        Check the video description for official institution links and bidding reminders. Always verify titles, taxes, and occupancy directly with the issuing bank or Pag-IBIG branch.
                       </p>
                     </div>
                     <div
-                      className="grid grid-cols-2 gap-6 pt-5 max-w-xl"
+                      className="flex flex-wrap items-center justify-between gap-4 pt-5 max-w-xl"
                       style={{ borderTop: `1px solid ${BROADCAST_THEME.border}` }}
                     >
                       <div>
                         <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
-                          Accredited Broker
+                          YouTube Channel
                         </div>
-                        <div className="mt-1 text-sm sm:text-base font-semibold">{settings.agentName}</div>
-                        <div className="text-xs" style={{ color: BROADCAST_THEME.inkMuted }}>{settings.agentLicense}</div>
+                        <div className="mt-1 text-xs sm:text-sm font-mono" style={{ color: BROADCAST_THEME.goldBright }}>
+                          {settings.ctaUrl || 'https://www.youtube.com/@PrimeAssetRealtyPH'}
+                        </div>
                       </div>
-                      <div>
-                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
-                          Direct Contact
-                        </div>
-                        <div className="mt-1 text-xs sm:text-sm font-mono">{settings.contactPhone}</div>
-                        <div className="text-xs" style={{ color: BROADCAST_THEME.goldBright }}>{settings.ctaUrl}</div>
+                      <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkMuted }}>
+                        Like · Subscribe · Every Monday
                       </div>
                     </div>
                   </div>
@@ -1393,57 +1412,94 @@ const PropertyFullPreview: React.FC<{
   const occupancy = getOccupancyLabel(property.occupancyStatus);
   const highlight = getSmartHighlight(property, allListings);
   const caption = getActiveCaption(property.narrationScript, progress, 76);
+  const realPhotoPath = getRealListingImagePath(property.imageUrl);
+  const realPhotoSrc = realPhotoPath
+    ? /^https?:\/\//i.test(realPhotoPath)
+      ? realPhotoPath
+      : `/${realPhotoPath}`
+    : null;
 
   return (
     <div className="grid grid-cols-12 h-full">
-      <div className="col-span-7 relative overflow-hidden">
-        <img
-          src={`/${getEditorialImageForProperty(property.propertyType)}`}
-          alt={property.propertyType}
-          className="w-full h-full object-cover"
-          style={{ transform: `scale(${(1 + progress * 0.065).toFixed(4)})` }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(13,15,19,0.2) 0%, rgba(13,15,19,0.06) 72%, rgba(13,15,19,0.92) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(13,15,19,0.5) 0%, rgba(13,15,19,0) 30%, rgba(13,15,19,0.88) 100%)',
-          }}
-        />
+      <div className="col-span-7 relative overflow-hidden" style={{ backgroundColor: BROADCAST_THEME.bg }}>
+        {realPhotoSrc ? (
+          <>
+            <img
+              src={realPhotoSrc}
+              alt={`${property.location.city} ${property.propertyType}`}
+              className="w-full h-full object-cover"
+              style={{ transform: `scale(${(1 + progress * 0.065).toFixed(4)})` }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(13,15,19,0.2) 0%, rgba(13,15,19,0.06) 72%, rgba(13,15,19,0.92) 100%)',
+              }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.5) 0%, rgba(13,15,19,0) 30%, rgba(13,15,19,0.88) 100%)',
+              }}
+            />
+            <div
+              className="absolute bottom-11 left-5 w-24 h-28 sm:w-28 sm:h-36 overflow-hidden"
+              style={{
+                border: `1px solid ${BROADCAST_THEME.borderGold}`,
+                backgroundColor: 'rgba(13,15,19,0.9)',
+              }}
+            >
+              <PhilippinesZoomMap
+                city={property.location.city}
+                province={property.location.province}
+                region={property.location.region}
+                previousCity={previousListing?.location.city}
+                previousProvince={previousListing?.location.province}
+                previousRegion={previousListing?.location.region}
+                progress={progress}
+                width={220}
+                height={270}
+                zoomStrength={0.75}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-0">
+              <PhilippinesZoomMap
+                city={property.location.city}
+                province={property.location.province}
+                region={property.location.region}
+                previousCity={previousListing?.location.city}
+                previousProvince={previousListing?.location.province}
+                previousRegion={previousListing?.location.region}
+                progress={progress}
+                width={640}
+                height={600}
+                zoomStrength={0.78}
+              />
+            </div>
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.55) 0%, rgba(13,15,19,0.06) 38%, rgba(13,15,19,0.82) 100%)',
+              }}
+            />
+            <div className="absolute left-5 bottom-9 text-[9px] sm:text-[10px] uppercase tracking-[0.12em] text-stone-300/75">
+              No official photo published · Verify on ocular inspection
+            </div>
+          </>
+        )}
+
         <div className="absolute top-4 left-5 flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.1em]">
           <span className="font-mono" style={{ color: BROADCAST_THEME.goldBright }}>
             {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
           </span>
           <span className="opacity-40">·</span>
           <span>{brokerageName}</span>
-        </div>
-
-        <div
-          className="absolute bottom-11 left-5 w-24 h-28 sm:w-28 sm:h-36 overflow-hidden"
-          style={{
-            border: `1px solid ${BROADCAST_THEME.borderGold}`,
-            backgroundColor: 'rgba(13,15,19,0.9)',
-          }}
-        >
-          <PhilippinesZoomMap
-            city={property.location.city}
-            province={property.location.province}
-            region={property.location.region}
-            previousCity={previousListing?.location.city}
-            previousProvince={previousListing?.location.province}
-            previousRegion={previousListing?.location.region}
-            progress={progress}
-            width={220}
-            height={270}
-            zoomStrength={0.75}
-          />
         </div>
 
         {caption ? (
@@ -1578,23 +1634,68 @@ const ShortPreview: React.FC<{
   const occupancy = getOccupancyLabel(listing.occupancyStatus);
   const highlight = getSmartHighlight(listing, allListings);
   const caption = getActiveCaption(listing.narrationScript, progress, 42);
+  const realPhotoPath = getRealListingImagePath(listing.imageUrl);
+  const realPhotoSrc = realPhotoPath
+    ? /^https?:\/\//i.test(realPhotoPath)
+      ? realPhotoPath
+      : `/${realPhotoPath}`
+    : null;
 
   return (
     <div className="flex flex-col h-full w-full">
-      <div className="relative h-[42%] overflow-hidden">
-        <img
-          src={`/${getEditorialImageForProperty(listing.propertyType)}`}
-          alt={listing.propertyType}
-          className="w-full h-full object-cover"
-          style={{ transform: `scale(${(1 + progress * 0.07).toFixed(4)})` }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(13,15,19,0.72) 0%, rgba(13,15,19,0.12) 45%, rgba(13,15,19,0.96) 100%)',
-          }}
-        />
+      <div className="relative h-[42%] overflow-hidden" style={{ backgroundColor: BROADCAST_THEME.bg }}>
+        {realPhotoSrc ? (
+          <>
+            <img
+              src={realPhotoSrc}
+              alt={`${listing.location.city} ${listing.propertyType}`}
+              className="w-full h-full object-cover"
+              style={{ transform: `scale(${(1 + progress * 0.07).toFixed(4)})` }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.72) 0%, rgba(13,15,19,0.12) 45%, rgba(13,15,19,0.96) 100%)',
+              }}
+            />
+            <div
+              className="absolute bottom-3 right-4 w-16 h-20 overflow-hidden"
+              style={{ border: `1px solid ${BROADCAST_THEME.borderGold}`, backgroundColor: 'rgba(13,15,19,0.9)' }}
+            >
+              <PhilippinesZoomMap
+                city={listing.location.city}
+                province={listing.location.province}
+                region={listing.location.region}
+                progress={progress}
+                width={160}
+                height={200}
+                zoomStrength={0.65}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-0">
+              <PhilippinesZoomMap
+                city={listing.location.city}
+                province={listing.location.province}
+                region={listing.location.region}
+                progress={progress}
+                width={340}
+                height={260}
+                zoomStrength={0.74}
+              />
+            </div>
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.68) 0%, rgba(13,15,19,0.08) 45%, rgba(13,15,19,0.92) 100%)',
+              }}
+            />
+          </>
+        )}
         <div className="absolute top-4 left-4 right-4 flex justify-between items-center text-[11px]">
           <span className="font-semibold" style={{ fontFamily: BROADCAST_THEME.serif }}>
             {settings.brokerageName}
@@ -1603,23 +1704,13 @@ const ShortPreview: React.FC<{
             {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
           </span>
         </div>
-        <div
-          className="absolute bottom-3 right-4 w-16 h-20 overflow-hidden"
-          style={{ border: `1px solid ${BROADCAST_THEME.borderGold}`, backgroundColor: 'rgba(13,15,19,0.9)' }}
-        >
-          <PhilippinesZoomMap
-            city={listing.location.city}
-            province={listing.location.province}
-            region={listing.location.region}
-            progress={progress}
-            width={160}
-            height={200}
-            zoomStrength={0.65}
-          />
-        </div>
         {highlight ? (
           <div className="absolute bottom-3 left-4 text-[10px] uppercase tracking-[0.12em] font-semibold" style={{ color: BROADCAST_THEME.goldBright }}>
             {highlight}
+          </div>
+        ) : !realPhotoSrc ? (
+          <div className="absolute bottom-3 left-4 text-[9px] uppercase tracking-[0.1em] text-stone-300/75">
+            No photo published · Verify on ocular
           </div>
         ) : null}
       </div>

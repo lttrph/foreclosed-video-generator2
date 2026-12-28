@@ -21,8 +21,8 @@ import {
   estimateMonthlyAmortization,
   getActiveCaption,
   getDiscountPercent,
-  getEditorialImageForProperty,
   getOccupancyLabel,
+  getRealListingImagePath,
   getSmartHighlight,
 } from '../theme';
 
@@ -61,7 +61,12 @@ const ShortMainBody: React.FC<{
   const sourceMeta = SOURCE_META[listing.source];
   const occupancy = getOccupancyLabel(listing.occupancyStatus);
   const highlight = getSmartHighlight(listing, allListings);
-  const editorialImage = getEditorialImageForProperty(listing.propertyType);
+  const realPhotoPath = getRealListingImagePath(listing.imageUrl);
+  const resolvedImageSrc = realPhotoPath
+    ? /^https?:\/\//i.test(realPhotoPath)
+      ? realPhotoPath
+      : staticFile(realPhotoPath)
+    : null;
   const activeCaption = getActiveCaption(listing.narrationScript, progress, 46);
 
   return (
@@ -78,25 +83,75 @@ const ShortMainBody: React.FC<{
         <Audio src={staticFile(listing.audioPath.replace(/^\/+/, ''))} />
       ) : null}
 
-      {/* Top Hero Architectural Photography (44% height) */}
-      <div style={{ position: 'relative', height: 560, overflow: 'hidden' }}>
-        <Img
-          src={staticFile(editorialImage)}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transform: `scale(${zoom})`,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg, rgba(13,15,19,0.72) 0%, rgba(13,15,19,0.12) 45%, rgba(13,15,19,0.96) 100%)',
-          }}
-        />
+      {/* Top Hero: Real Scraped Photo (+ map inset) OR Full Zoomed PH Map (no fake house) */}
+      <div style={{ position: 'relative', height: 560, overflow: 'hidden', backgroundColor: BROADCAST_THEME.bg }}>
+        {resolvedImageSrc ? (
+          <>
+            <Img
+              src={resolvedImageSrc}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                transform: `scale(${zoom})`,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.72) 0%, rgba(13,15,19,0.12) 45%, rgba(13,15,19,0.96) 100%)',
+              }}
+            />
+            {/* Compact Map Inset */}
+            <div
+              style={{
+                position: 'absolute',
+                bottom: 30,
+                right: 40,
+                width: 148,
+                height: 180,
+                border: `1px solid ${BROADCAST_THEME.borderGold}`,
+                backgroundColor: 'rgba(13,15,19,0.9)',
+                overflow: 'hidden',
+              }}
+            >
+              <PhilippinesZoomMap
+                city={listing.location.city}
+                province={listing.location.province}
+                region={listing.location.region}
+                progress={progress}
+                width={180}
+                height={220}
+                zoomStrength={0.7}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ position: 'absolute', inset: 0 }}>
+              <PhilippinesZoomMap
+                city={listing.location.city}
+                province={listing.location.province}
+                region={listing.location.region}
+                progress={progress}
+                width={720}
+                height={560}
+                zoomStrength={0.76}
+              />
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(13,15,19,0.68) 0%, rgba(13,15,19,0.1) 45%, rgba(13,15,19,0.92) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+          </>
+        )}
 
         {/* Top Header Safe Zone */}
         <div
@@ -131,30 +186,6 @@ const ShortMainBody: React.FC<{
           </div>
         </div>
 
-        {/* Compact Map Inset (Top Right below header) */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 30,
-            right: 40,
-            width: 148,
-            height: 180,
-            border: `1px solid ${BROADCAST_THEME.borderGold}`,
-            backgroundColor: 'rgba(13,15,19,0.9)',
-            overflow: 'hidden',
-          }}
-        >
-          <PhilippinesZoomMap
-            city={listing.location.city}
-            province={listing.location.province}
-            region={listing.location.region}
-            progress={progress}
-            width={180}
-            height={220}
-            zoomStrength={0.7}
-          />
-        </div>
-
         {/* Highlight Kicker bottom left of hero */}
         {highlight ? (
           <div
@@ -170,6 +201,20 @@ const ShortMainBody: React.FC<{
             }}
           >
             {highlight}
+          </div>
+        ) : !resolvedImageSrc ? (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 30,
+              left: 44,
+              fontSize: 13,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: 'rgba(200,193,178,0.8)',
+            }}
+          >
+            No photo published · Verify on ocular
           </div>
         ) : null}
       </div>
@@ -500,26 +545,17 @@ const ShortCtaEndCard: React.FC<{
           margin: 0,
         }}
       >
-        Message {settings.brokerageName} for bidding forms and inspection schedules.
+        Subscribe to {settings.brokerageName} for weekly foreclosed listings and official links in the description.
       </p>
       <div
         style={{
           marginTop: 42,
           fontFamily: BROADCAST_THEME.mono,
-          fontSize: 22,
+          fontSize: 20,
           color: BROADCAST_THEME.goldBright,
         }}
       >
-        {settings.contactPhone}
-      </div>
-      <div
-        style={{
-          marginTop: 10,
-          fontSize: 18,
-          color: BROADCAST_THEME.inkSubtle,
-        }}
-      >
-        {settings.ctaUrl}
+        {settings.ctaUrl || 'https://www.youtube.com/@PrimeAssetRealtyPH'}
       </div>
     </AbsoluteFill>
   );

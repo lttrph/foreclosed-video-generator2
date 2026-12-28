@@ -64,6 +64,35 @@ export function getEditorialImageForProperty(propertyType: string): string {
   return 'assets/editorial/house-lot.jpg';
 }
 
+/**
+ * Returns a real scraped property photo path/URL ONLY when it came from an actual
+ * listing source (e.g. `/images/<id>.jpg` or remote `https://`). Explicitly rejects
+ * bundled mockup/editorial images so viewers are never shown misleading houses.
+ */
+export function getRealListingImagePath(imageUrl?: string | null): string | null {
+  if (!imageUrl) return null;
+  const trimmed = imageUrl.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.includes('/src/assets/images/') ||
+    trimmed.includes('assets/editorial/') ||
+    trimmed.includes('editorial_') ||
+    trimmed.includes('ph_subdivision_house_') ||
+    trimmed.includes('ph_townhouse_row_') ||
+    trimmed.includes('ph_condo_tower_') ||
+    trimmed.includes('ph_bungalow_lot_') ||
+    trimmed.includes('ph_cebu_residence_') ||
+    trimmed.includes('ph_davao_duplex_')
+  ) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^\/?images\/.+\.(jpg|jpeg|png|webp)$/i.test(trimmed)) {
+    return trimmed.replace(/^\/+/, '');
+  }
+  return null;
+}
+
 export function getDiscountPercent(listing: PropertyListing): number | null {
   if (
     !listing.estimatedMarketValue ||
@@ -221,6 +250,26 @@ export function splitIntoCaptionChunks(
     }
   }
   if (current) chunks.push(current);
+
+  // Prevent orphan trailing chunks like "27." by merging/rebalancing with the previous chunk.
+  if (chunks.length >= 2) {
+    const last = chunks[chunks.length - 1];
+    const lastWords = last.split(' ');
+    if (last.length < 20 || lastWords.length <= 2) {
+      const mergedWords = `${chunks[chunks.length - 2]} ${last}`.split(' ');
+      if (mergedWords.length <= 4 || mergedWords.join(' ').length <= maxChars + 14) {
+        chunks.splice(chunks.length - 2, 2, mergedWords.join(' '));
+      } else {
+        const mid = Math.ceil(mergedWords.length / 2);
+        chunks.splice(
+          chunks.length - 2,
+          2,
+          mergedWords.slice(0, mid).join(' '),
+          mergedWords.slice(mid).join(' '),
+        );
+      }
+    }
+  }
   return chunks;
 }
 
@@ -273,12 +322,12 @@ export function buildRegionNarration(
 
 export function buildOutroNarration(
   totalListings: number,
-  agentName: string,
+  _agentName: string,
   brokerageName: string,
 ): string {
-  return `Iyan ang ating ${totalListings} foreclosed listings ngayong linggo. Para sa bidding forms, title verification, at site inspection, mag-message lang kay ${agentName} ng ${brokerageName}. I-like at i-subscribe para updated ka every week!`;
+  return `Iyan ang ating ${totalListings} foreclosed listings ngayong linggo. I-check ang links sa description para sa official institution details at bidding guides. Mag-subscribe na sa ${brokerageName} para updated ka every Monday!`;
 }
 
 export function buildShortCtaNarration(brokerageName: string): string {
-  return `Gusto mo ng full weekly list at bidding form? Mag-message lang sa ${brokerageName} o i-check ang channel namin!`;
+  return `Gusto mo makita ang full weekly list? Mag-subscribe sa ${brokerageName} at i-check ang full video sa channel!`;
 }

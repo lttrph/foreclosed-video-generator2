@@ -618,7 +618,9 @@ export async function generateAllVoiceoverClips(options?: {
   // === SINGLE-CALL FULL-VIDEO MODE (DEFAULT: STRICTLY 1 Gemini API call per video) ===
   if (ttsMode === 'single-call' && geminiAvailable) {
     const activeItems = filteredPlan.filter((p) => p.text.trim().length > 0);
-    const MAX_SINGLE_CALL_WORDS = 1280; // ~8.5–9.6 min incl. ~0.9s paragraph pauses (<10.9 min cap)
+    // Kore reads Taglish briskly (~165–175 wpm), so ~1,400–1,580 words lands at ~8.5–9.5 min
+    // including ~0.7s paragraph breaks — comfortably inside Gemini's ~10.9-min ceiling.
+    const MAX_SINGLE_CALL_WORDS = 1580;
 
     let spokenSegments = activeItems.map((p) => normalizeForTaglishTts(p.text));
     const countWords = (segs: string[]) =>
@@ -626,42 +628,51 @@ export async function generateAllVoiceoverClips(options?: {
 
     let totalSpokenWords = countWords(spokenSegments);
 
-    // If an older batch exceeds the safe 10-min single-call word budget, compact listing
-    // phrasing ONLY for TTS (keeping source, type, city, price, occupancy & deadline intact).
+    // Only compact if a batch is genuinely long (>1,580 words); keep price/sqm,
+    // occupancy note, deadline & natural Taglish pacing so videos stay 8–10 minutes.
     if (totalSpokenWords > MAX_SINGLE_CALL_WORDS) {
       spokenSegments = activeItems.map((item, idx) => {
         if (item.kind !== 'property' || !item.listing) return spokenSegments[idx];
         const l = item.listing;
         const src = l.source === 'Pag-IBIG' ? 'Pag-ibig' : l.source;
+        const area =
+          l.floorAreaSqm && l.floorAreaSqm > 0
+            ? l.floorAreaSqm
+            : l.lotAreaSqm && l.lotAreaSqm > 0
+              ? l.lotAreaSqm
+              : null;
+        const psm = area
+          ? `, nasa ${Math.round(l.minimumBidPrice / area).toLocaleString('en-PH')} pesos per square meter`
+          : '';
         const occ =
           l.occupancyStatus === 'Unoccupied'
-            ? 'Unoccupied.'
+            ? 'Unoccupied na ito, kaya mas madali ang turnover.'
             : l.occupancyStatus === 'Occupied'
-              ? 'Occupied.'
-              : 'Verify occupancy.';
-        const deadline = l.biddingDeadline ? ` Bid before ${l.biddingDeadline}.` : '';
+              ? 'Paalala lang, occupied pa kaya mag-verify muna bago mag-bid.'
+              : 'I-verify ang occupancy sa ocular inspection.';
+        const deadline = l.biddingDeadline ? ` Submit bid bago ang ${l.biddingDeadline}.` : '';
         return normalizeForTaglishTts(
-          `${src} ${l.propertyType} sa ${l.location.city}, ${l.location.province}. Minimum bid ${Math.round(l.minimumBidPrice).toLocaleString('en-PH')} pesos. ${occ}${deadline}`,
+          `Mula sa ${src}, ${l.propertyType} sa ${l.location.city}, ${l.location.province}. Minimum bid ${Math.round(l.minimumBidPrice).toLocaleString('en-PH')} pesos${psm}. ${occ}${deadline}`,
         );
       });
       totalSpokenWords = countWords(spokenSegments);
       console.log(
-        `[Voiceover] Compacted listing phrasing to ${totalSpokenWords} spoken words so the full video fits safely inside 1 single Gemini TTS call.`,
+        `[Voiceover] Gently compacted phrasing to ${totalSpokenWords} spoken words so the full 8–10 min video fits inside 1 single Gemini TTS call.`,
       );
     }
 
     const weights = spokenSegments.map((s) => estimateSpokenWeight(s));
-    const estimatedSpeechMin = totalSpokenWords / 148;
-    // Account for ~0.9s pause between segments so we stay safely inside the 8–10 min target.
+    const estimatedSpeechMin = totalSpokenWords / 168;
+    // Account for ~0.75s pause between segments so we stay safely inside the 8–10 min target.
     const estimatedWithPausesMin =
-      estimatedSpeechMin + ((activeItems.length - 1) * 0.9) / 60;
+      estimatedSpeechMin + ((activeItems.length - 1) * 0.75) / 60;
 
     console.log(
       `[Voiceover] Single-call mode: ${activeItems.length} segments, ${totalSpokenWords} spoken words (~${estimatedWithPausesMin.toFixed(1)} min incl. pauses).`,
     );
 
     const chunkStyle =
-      'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady, brisk broadcast pace. Pause silently for about 0.9 seconds at every blank-line paragraph break.';
+      'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady broadcast pace. Pause silently for about 0.8 seconds at every blank-line paragraph break.';
 
     // Strictly 1 single Gemini API call for the entire video.
     const chunkGroups: Array<typeof spokenSegments> = [spokenSegments];
