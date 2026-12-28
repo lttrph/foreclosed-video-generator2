@@ -71,6 +71,8 @@ export interface VoiceoverManifest {
   cacheHitCount: number;
   totalPlannedClips?: number;
   complete?: boolean;
+  mode?: 'single-call' | 'per-clip';
+  apiCallsUsed?: number;
   clips: Record<string, VoiceoverClipEntry>;
 }
 
@@ -101,8 +103,12 @@ async function synthesizeWithGeminiTts(
   outputPath: string,
   model: string,
   voice: string,
+  opts?: { style?: string; preNormalized?: boolean },
 ): Promise<void> {
-  const spokenText = normalizeForTaglishTts(text);
+  const spokenText = opts?.preNormalized ? text : normalizeForTaglishTts(text);
+  const style =
+    opts?.style ??
+    'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady broadcast pace';
   const maxRetries = 2;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -116,8 +122,7 @@ async function synthesizeWithGeminiTts(
             annotations: [
               {
                 type: 'speech_metadata',
-                style:
-                  'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady broadcast pace',
+                style,
               },
             ],
           },
@@ -215,6 +220,244 @@ export async function measureAudioDurationSeconds(filePath: string): Promise<num
     // Ignore
   }
   return 16.0;
+}
+
+interface SilenceInterval {
+  start: number;
+  end: number;
+  mid: number;
+  dur: number;
+}
+
+function estimateSpokenWeight(spokenText: string): number {
+  const commaCount = (spokenText.match(/[,;:]/g) ?? []).length;
+  const periodCount = (spokenText.match(/[.!?]/g) ?? []).length;
+  return Math.max(12, spokenText.length + commaCount * 8 + periodCount * 18);
+}
+
+async function detectSilences(
+  filePath: string,
+  totalDuration: number,
+): Promise<SilenceInterval[]> {
+  try {
+    // ffmpeg writes silencedetect output to stderr.
+    const { stderr } = await execFileAsync(
+      'ffmpeg',
+      ['-i', filePath, '-af', 'silencedetect=noise=-36dB:d=0.35', '-f', 'null', '-'],
+      { maxBuffer: 10 * 1024 * 1024 },
+    );
+
+    const intervals: SilenceInterval[] = [];
+    let currentStart: number | null = null;
+
+    for (const line of stderr.split(/\r?\n/)) {
+      const startMatch = line.match(/silence_start:\s*([0-9.]+)/);
+      if (startMatch) {
+        currentStart = Number.parseFloat(startMatch[1]);
+        continue;
+      }
+      const endMatch = line.match(/silence_end:\s*([0-9.]+)/);
+      if (endMatch && currentStart !== null) {
+        const end = Number.parseFloat(endMatch[1]);
+        const dur = end - currentStart;
+        if (dur >= 0.3 && Number.isFinite(currentStart) && Number.isFinite(end)) {
+          intervals.push({
+            start: currentStart,
+            end,
+            mid: (currentStart + end) / 2,
+            dur,
+          });
+        }
+        currentStart = null;
+      }
+    }
+
+    if (currentStart !== null && totalDuration - currentStart >= 0.3) {
+      intervals.push({
+        start: currentStart,
+        end: totalDuration,
+        mid: (currentStart + totalDuration) / 2,
+        dur: totalDuration - currentStart,
+      });
+    }
+
+    return intervals;
+  } catch (err) {
+    console.warn(`[Voiceover] silencedetect unavailable (${(err as Error).message}); falling back to proportional cuts.`);
+    return [];
+  }
+}
+
+/**
+ * Picks N-1 strictly increasing silence boundaries using 1D Dynamic Programming,
+ * strongly preferring longer paragraph pauses while keeping each slide duration
+ * closely anchored to its expected spoken length.
+ */
+function computeOptimalBoundaries(
+  silences: SilenceInterval[],
+  weights: number[],
+  totalDuration: number,
+): Array<{ start: number; end: number }> {
+  const n = weights.length;
+  if (n <= 1) return [];
+
+  const innerSilences = silences.filter(
+    (s) => s.mid > 0.8 && s.mid < totalDuration - 0.8,
+  );
+  const speechStart =
+    silences.length > 0 && silences[0].start <= 0.15
+      ? Math.min(silences[0].end, 1.5)
+      : 0;
+  const lastSil = silences[silences.length - 1];
+  const speechEnd =
+    lastSil && lastSil.end >= totalDuration - 0.15
+      ? Math.max(speechStart + n, lastSil.start)
+      : totalDuration;
+  const speechTotal = Math.max(n, speechEnd - speechStart);
+
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  const expectedDur = weights.map((w) => speechTotal * (w / totalWeight));
+  const expectedEnd: number[] = [];
+  let acc = speechStart;
+  for (let i = 0; i < n; i += 1) {
+    acc += expectedDur[i];
+    expectedEnd.push(acc);
+  }
+
+  const numCuts = n - 1;
+  if (innerSilences.length < numCuts) {
+    return Array.from({ length: numCuts }, (_, k) => ({
+      start: expectedEnd[k],
+      end: expectedEnd[k],
+    }));
+  }
+
+  const m = innerSilences.length;
+  const NEG_INF = -1e15;
+  const dp: number[][] = Array.from({ length: numCuts }, () =>
+    new Array<number>(m).fill(NEG_INF),
+  );
+  const parent: number[][] = Array.from({ length: numCuts }, () =>
+    new Array<number>(m).fill(-1),
+  );
+
+  const segScore = (k: number, prevTime: number, currTime: number): number => {
+    const segDur = currTime - prevTime;
+    const exp = Math.max(1.2, expectedDur[k]);
+    if (segDur < 0.7) return NEG_INF;
+    const ratio = segDur / exp;
+    const durPenalty = 2.8 * (ratio - 1) * (ratio - 1);
+    const driftPenalty =
+      0.8 * Math.pow((currTime - expectedEnd[k]) / Math.max(8, exp), 2);
+    return -(durPenalty + driftPenalty);
+  };
+
+  const pauseBonus = (s: SilenceInterval): number => Math.min(s.dur, 2.0) * 3.5;
+
+  // First cut (k = 0)
+  for (let j = 0; j < m; j += 1) {
+    const s = innerSilences[j];
+    const score = segScore(0, speechStart, s.mid);
+    if (score > NEG_INF / 2) {
+      dp[0][j] = score + pauseBonus(s);
+    }
+  }
+
+  // Subsequent cuts (k = 1..numCuts-1)
+  for (let k = 1; k < numCuts; k += 1) {
+    const windowSlack = Math.max(45, expectedDur[k] * 4);
+    for (let j = k; j < m; j += 1) {
+      const sj = innerSilences[j];
+      if (Math.abs(sj.mid - expectedEnd[k]) > windowSlack && m > numCuts * 2) {
+        continue;
+      }
+      const bonus = pauseBonus(sj);
+      let best = NEG_INF;
+      let bestPrev = -1;
+      for (let i = k - 1; i < j; i += 1) {
+        if (dp[k - 1][i] <= NEG_INF / 2) continue;
+        const sc = dp[k - 1][i] + segScore(k, innerSilences[i].mid, sj.mid) + bonus;
+        if (sc > best) {
+          best = sc;
+          bestPrev = i;
+        }
+      }
+      dp[k][j] = best;
+      parent[k][j] = bestPrev;
+    }
+  }
+
+  // Pick best final boundary considering the trailing segment duration.
+  let bestFinal = NEG_INF;
+  let bestIdx = -1;
+  for (let j = numCuts - 1; j < m; j += 1) {
+    if (dp[numCuts - 1][j] <= NEG_INF / 2) continue;
+    const totalScore =
+      dp[numCuts - 1][j] + segScore(n - 1, innerSilences[j].mid, speechEnd);
+    if (totalScore > bestFinal) {
+      bestFinal = totalScore;
+      bestIdx = j;
+    }
+  }
+
+  if (bestIdx === -1) {
+    // Fallback: pick closest unique silence to each expectedEnd[k].
+    const chosen: Array<{ start: number; end: number }> = [];
+    let lastPos = -1;
+    for (let k = 0; k < numCuts; k += 1) {
+      let pick = lastPos + 1;
+      let bestDiff = Infinity;
+      for (let j = lastPos + 1; j <= m - (numCuts - k); j += 1) {
+        const diff = Math.abs(innerSilences[j].mid - expectedEnd[k]);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          pick = j;
+        }
+      }
+      lastPos = pick;
+      chosen.push({ start: innerSilences[pick].start, end: innerSilences[pick].end });
+    }
+    return chosen;
+  }
+
+  const indices = new Array<number>(numCuts);
+  let cur = bestIdx;
+  for (let k = numCuts - 1; k >= 0; k -= 1) {
+    indices[k] = cur;
+    cur = parent[k][cur];
+  }
+
+  return indices.map((idx) => ({
+    start: innerSilences[idx].start,
+    end: innerSilences[idx].end,
+  }));
+}
+
+async function concatWavFiles(inputPaths: string[], outputPath: string): Promise<void> {
+  if (inputPaths.length === 1) {
+    await fs.copyFile(inputPaths[0], outputPath);
+    return;
+  }
+  const listPath = `${outputPath}.concat.txt`;
+  const lines = inputPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`);
+  await fs.writeFile(listPath, `${lines.join('\n')}\n`, 'utf-8');
+  await execFileAsync('ffmpeg', [
+    '-y',
+    '-f',
+    'concat',
+    '-safe',
+    '0',
+    '-i',
+    listPath,
+    '-ar',
+    '24000',
+    '-ac',
+    '1',
+    '-c:a',
+    'pcm_s16le',
+    outputPath,
+  ]);
+  await fs.rm(listPath, { force: true });
 }
 
 export async function generateAllVoiceoverClips(options?: {
@@ -328,6 +571,11 @@ export async function generateAllVoiceoverClips(options?: {
       )
     : planned;
 
+  const ttsMode: 'single-call' | 'per-clip' =
+    options?.onlyListingId || process.env.GEMINI_TTS_MODE === 'per-clip'
+      ? 'per-clip'
+      : 'single-call';
+
   const clips: Record<string, VoiceoverClipEntry> = {
     ...(existingManifest?.clips ?? {}),
   };
@@ -336,6 +584,7 @@ export async function generateAllVoiceoverClips(options?: {
   let geminiCount = 0;
   let edgeFallbackCount = 0;
   let cacheHitCount = 0;
+  let apiCallsUsed = 0;
   let completedInRun = 0;
   let lastGeminiCallAt = 0;
 
@@ -355,6 +604,8 @@ export async function generateAllVoiceoverClips(options?: {
       cacheHitCount,
       totalPlannedClips: planned.length,
       complete: isComplete,
+      mode: ttsMode,
+      apiCallsUsed,
       clips,
     };
   };
@@ -363,6 +614,182 @@ export async function generateAllVoiceoverClips(options?: {
     await fs.writeFile(MANIFEST_PATH, JSON.stringify(buildManifest(), null, 2), 'utf-8');
     await fs.writeFile(CURRENT_BATCH_PATH, JSON.stringify(listings, null, 2), 'utf-8');
   };
+
+  // === SINGLE-CALL FULL-VIDEO MODE (DEFAULT: STRICTLY 1 Gemini API call per video) ===
+  if (ttsMode === 'single-call' && geminiAvailable) {
+    const activeItems = filteredPlan.filter((p) => p.text.trim().length > 0);
+    const MAX_SINGLE_CALL_WORDS = 1280; // ~8.5–9.6 min incl. ~0.9s paragraph pauses (<10.9 min cap)
+
+    let spokenSegments = activeItems.map((p) => normalizeForTaglishTts(p.text));
+    const countWords = (segs: string[]) =>
+      segs.reduce((sum, s) => sum + s.split(/\s+/).filter(Boolean).length, 0);
+
+    let totalSpokenWords = countWords(spokenSegments);
+
+    // If an older batch exceeds the safe 10-min single-call word budget, compact listing
+    // phrasing ONLY for TTS (keeping source, type, city, price, occupancy & deadline intact).
+    if (totalSpokenWords > MAX_SINGLE_CALL_WORDS) {
+      spokenSegments = activeItems.map((item, idx) => {
+        if (item.kind !== 'property' || !item.listing) return spokenSegments[idx];
+        const l = item.listing;
+        const src = l.source === 'Pag-IBIG' ? 'Pag-ibig' : l.source;
+        const occ =
+          l.occupancyStatus === 'Unoccupied'
+            ? 'Unoccupied.'
+            : l.occupancyStatus === 'Occupied'
+              ? 'Occupied.'
+              : 'Verify occupancy.';
+        const deadline = l.biddingDeadline ? ` Bid before ${l.biddingDeadline}.` : '';
+        return normalizeForTaglishTts(
+          `${src} ${l.propertyType} sa ${l.location.city}, ${l.location.province}. Minimum bid ${Math.round(l.minimumBidPrice).toLocaleString('en-PH')} pesos. ${occ}${deadline}`,
+        );
+      });
+      totalSpokenWords = countWords(spokenSegments);
+      console.log(
+        `[Voiceover] Compacted listing phrasing to ${totalSpokenWords} spoken words so the full video fits safely inside 1 single Gemini TTS call.`,
+      );
+    }
+
+    const weights = spokenSegments.map((s) => estimateSpokenWeight(s));
+    const estimatedSpeechMin = totalSpokenWords / 148;
+    // Account for ~0.9s pause between segments so we stay safely inside the 8–10 min target.
+    const estimatedWithPausesMin =
+      estimatedSpeechMin + ((activeItems.length - 1) * 0.9) / 60;
+
+    console.log(
+      `[Voiceover] Single-call mode: ${activeItems.length} segments, ${totalSpokenWords} spoken words (~${estimatedWithPausesMin.toFixed(1)} min incl. pauses).`,
+    );
+
+    const chunkStyle =
+      'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady, brisk broadcast pace. Pause silently for about 0.9 seconds at every blank-line paragraph break.';
+
+    // Strictly 1 single Gemini API call for the entire video.
+    const chunkGroups: Array<typeof spokenSegments> = [spokenSegments];
+
+    console.log(
+      `[Voiceover] Synthesizing full broadcast in 1 single call via pure Gemini (${model}, voice=${geminiVoice})...`,
+    );
+
+    const fullHash = hashClipKey(
+      `full-v2::${model}`,
+      geminiVoice,
+      spokenSegments.join('\n\n\n'),
+    );
+    const fullCachePath = path.join(CACHE_DIR, `gm-full-${fullHash}.wav`);
+    const fullOutputPath = path.resolve(AUDIO_DIR, 'full-broadcast.wav');
+
+    let haveFullWav = false;
+    try {
+      await fs.access(fullCachePath);
+      await fs.copyFile(fullCachePath, fullOutputPath);
+      cacheHitCount = activeItems.length;
+      haveFullWav = true;
+      console.log(`[Voiceover] Reusing cached full-broadcast WAV (${fullCachePath}) — 0 API calls used.`);
+    } catch {
+      haveFullWav = false;
+    }
+
+    if (!haveFullWav) {
+      const partPaths: string[] = [];
+      for (let g = 0; g < chunkGroups.length; g += 1) {
+        const groupText = chunkGroups[g].join('\n\n\n');
+        const partHash = hashClipKey(`part-v1::${model}`, geminiVoice, groupText);
+        const partCachePath = path.join(CACHE_DIR, `gm-part-${partHash}.wav`);
+
+        try {
+          await fs.access(partCachePath);
+          console.log(`[Voiceover] Part ${g + 1}/${chunkGroups.length} loaded from cache.`);
+        } catch {
+          if (apiCallsUsed > 0) await sleep(delayMs);
+          await synthesizeWithGeminiTts(groupText, partCachePath, model, geminiVoice, {
+            style: chunkStyle,
+            preNormalized: true,
+          });
+          apiCallsUsed += 1;
+        }
+        partPaths.push(partCachePath);
+      }
+
+      await concatWavFiles(partPaths, fullCachePath);
+      await fs.copyFile(fullCachePath, fullOutputPath);
+      geminiCount = activeItems.length;
+    }
+
+    const totalDuration = await measureAudioDurationSeconds(fullOutputPath);
+    console.log(
+      `[Voiceover] Full audio ready: ${(totalDuration / 60).toFixed(2)} min (${totalDuration.toFixed(1)}s). Splitting into ${activeItems.length} exact slide clips...`,
+    );
+
+    const silences = await detectSilences(fullOutputPath, totalDuration);
+    const boundaries = computeOptimalBoundaries(silences, weights, totalDuration);
+    console.log(
+      `[Voiceover] Detected ${silences.length} silence gaps; aligned ${boundaries.length} slide boundaries.`,
+    );
+
+    const speechTotal = totalDuration;
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let maxDriftPct = 0;
+
+    for (let i = 0; i < activeItems.length; i += 1) {
+      const item = activeItems[i];
+      const rawStart = i === 0 ? 0 : boundaries[i - 1].end;
+      const rawEnd = i === activeItems.length - 1 ? totalDuration : boundaries[i].start;
+      const start = Math.max(0, rawStart - 0.08);
+      const end = Math.min(totalDuration, Math.max(start + 0.6, rawEnd + 0.08));
+
+      const outPath = path.resolve(AUDIO_DIR, `${item.key}.wav`);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-i',
+        fullOutputPath,
+        '-ss',
+        start.toFixed(3),
+        '-to',
+        end.toFixed(3),
+        '-ar',
+        '24000',
+        '-ac',
+        '1',
+        '-c:a',
+        'pcm_s16le',
+        outPath,
+      ]);
+
+      const seconds = await measureAudioDurationSeconds(outPath);
+      const expectedSec = speechTotal * (weights[i] / totalWeight);
+      const driftPct = Math.abs(seconds - expectedSec) / Math.max(1, expectedSec);
+      if (driftPct > maxDriftPct) maxDriftPct = driftPct;
+
+      const durationInFrames = Math.max(
+        48,
+        Math.ceil((seconds + item.extraPadSeconds) * FPS),
+      );
+      const relPath = `audio/${item.key}.wav`;
+
+      clips[item.key] = {
+        key: item.key,
+        kind: item.kind,
+        audioPath: relPath,
+        durationSeconds: Number(seconds.toFixed(2)),
+        durationInFrames,
+        engine: haveFullWav ? 'cache' : 'gemini-tts',
+        text: item.text,
+      };
+
+      if (item.listing) {
+        item.listing.audioPath = relPath;
+        item.listing.audioDurationSeconds = Number(seconds.toFixed(2));
+        item.listing.durationInFrames = durationInFrames;
+      }
+    }
+
+    await writeCheckpoint();
+    const manifest = buildManifest();
+    console.log(
+      `[Voiceover] Done! Single-call pure Gemini complete (${apiCallsUsed} API call(s) used, ${activeItems.length} synced clips, ${(totalDuration / 60).toFixed(2)} min, max segment variance ${(maxDriftPct * 100).toFixed(0)}%).`,
+    );
+    return manifest;
+  }
 
   for (let i = 0; i < filteredPlan.length; i += 1) {
     const item = filteredPlan[i];

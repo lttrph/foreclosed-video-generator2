@@ -417,7 +417,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 
   const handleGenerateVoiceover = async () => {
     setIsGeneratingAudio(true);
-    setAudioStatusMsg('Generating pure Gemini TTS voiceover clips (cached for resume)…');
+    setAudioStatusMsg('Generating full pure Gemini TTS voiceover in 1 call & syncing clips…');
     try {
       const res = await fetch('/api/audio/generate', {
         method: 'POST',

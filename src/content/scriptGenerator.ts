@@ -24,7 +24,7 @@ export function buildScriptPrompt(listing: PropertyListing): string {
       : null;
 
   return [
-    `Write a warm, natural, conversational Taglish (mix of everyday Filipino and English) voiceover pitch of 45 to 55 words tailored to Philippine real estate buyers and brokers.`,
+    `Write a warm, natural, conversational Taglish (mix of everyday Filipino and English) voiceover pitch of 30 to 36 words tailored to Philippine real estate buyers and brokers.`,
     `Property Source: ${listing.source}`,
     `Property Type: ${listing.propertyType}`,
     `Location: ${listing.location.fullAddress} (${listing.location.city}, ${listing.location.province})`,
@@ -78,7 +78,7 @@ export async function generateNarrationScript(
       model: 'gemini-helium',
       input: prompt,
       system_instruction:
-        'You are a friendly, trustworthy female Philippine real estate host writing natural Taglish voiceover scripts (45–55 words) with smooth pacing and easy pronunciation.',
+        'You are a friendly, trustworthy female Philippine real estate host writing natural Taglish voiceover scripts (30–36 words) with smooth pacing and easy pronunciation.',
       store: false,
     });
     const text = interaction.output_text?.trim();

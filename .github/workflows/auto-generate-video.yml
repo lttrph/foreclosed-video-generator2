@@ -124,13 +124,14 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg zip
           npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer @remotion/bundler music-metadata googleapis
 
-      - name: Generate per-slide voiceover WAVs (pure Gemini TTS — zero robotic Edge-TTS)
+      - name: Generate full voiceover in 1 pure Gemini TTS call & split exact clips
         if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODE: single-call
           GEMINI_TTS_MODEL: gemini-3.8-flash-lite-tts
           GEMINI_TTS_VOICE: Kore
-          GEMINI_TTS_DELAY_MS: '6500'
+          GEMINI_TTS_DELAY_MS: '22000'
           GEMINI_TTS_ALLOW_EDGE_FALLBACK: 'false'
         run: |
           rm -rf public/audio && mkdir -p public/audio public/audio-cache
