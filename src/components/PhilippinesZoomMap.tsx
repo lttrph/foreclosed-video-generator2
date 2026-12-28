@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   PHILIPPINES_ISLANDS,
-  formatCoordLabel,
   projectToMapBox,
   resolveCityCoord,
 } from '../data/philippinesMap';
@@ -10,11 +9,15 @@ export interface PhilippinesZoomMapProps {
   city: string;
   province: string;
   region?: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
+  previousCity?: string;
+  previousProvince?: string;
+  previousRegion?: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
   /** Normalized slide progress from 0 to 1 */
   progress: number;
   width?: number;
   height?: number;
   className?: string;
+  zoomStrength?: number;
 }
 
 function easeOutCubic(t: number): number {
@@ -32,138 +35,112 @@ function isRegionHighlighted(
 }
 
 /**
- * 100% free, offline, copyright-safe animated Philippines vector map.
- * Shared directly by both the Remotion 720p video renderer and the browser Studio preview.
+ * Refined editorial cartography map with warm obsidian & champagne gold styling
+ * and animated curved route arc from the previous city.
  */
 export const PhilippinesZoomMap: React.FC<PhilippinesZoomMapProps> = ({
   city,
   province,
   region,
+  previousCity,
+  previousProvince,
+  previousRegion,
   progress,
-  width = 1280,
-  height = 720,
+  width = 340,
+  height = 420,
   className,
+  zoomStrength = 0.85,
 }) => {
   const p = Math.max(0, Math.min(1, progress));
   const targetCoord = resolveCityCoord(city, province, region);
   const pin = projectToMapBox(targetCoord, width, height);
 
-  // Smooth zoom sweep over the first 60% of the slide, followed by gentle continuous drift.
-  const zoomEase = easeOutCubic(p / 0.6);
-  const scale = 1.0 + zoomEase * 3.15;
+  const hasPrevious = Boolean(previousCity && previousCity !== city);
+  const prevCoord = hasPrevious
+    ? resolveCityCoord(previousCity!, previousProvince ?? '', previousRegion)
+    : null;
+  const prevPin = prevCoord ? projectToMapBox(prevCoord, width, height) : null;
+
+  const zoomEase = easeOutCubic(Math.min(1, p / 0.48));
+  const scale = 1.0 + zoomEase * zoomStrength;
 
   const baseCenterX = width * 0.5;
   const baseCenterY = height * 0.5;
+  const camX = baseCenterX + (pin.x - baseCenterX) * zoomEase * 0.65;
+  const camY = baseCenterY + (pin.y - baseCenterY) * zoomEase * 0.65;
 
-  // Bias final viewport so the glowing pin stays clearly visible while text & card remain unobstructed.
-  const targetOffsetX = width * 0.02;
-  const targetOffsetY = -height * 0.02;
-
-  const driftX = Math.sin(p * Math.PI * 1.4) * 16;
-  const driftY = Math.cos(p * Math.PI * 1.1) * 10;
-
-  const camX = baseCenterX + (pin.x - baseCenterX) * zoomEase + driftX;
-  const camY = baseCenterY + (pin.y - baseCenterY) * zoomEase + driftY;
-
-  const viewportAnchorX = width * 0.5 + targetOffsetX * zoomEase;
-  const viewportAnchorY = height * 0.5 + targetOffsetY * zoomEase;
-
-  // Repeating radar pulse rings around the pinned city.
-  const pulseA = (p * 3.2) % 1;
-  const pulseB = (p * 3.2 + 0.5) % 1;
-
-  // Inverse scale factors so lines, pin dot, and labels stay crisp as the camera zooms in.
+  const pulse = (p * 2.4) % 1;
+  const invScale = 1 / Math.pow(scale, 0.72);
   const strokeScale = Math.pow(scale, 0.72);
-  const markerScale = 1 / Math.pow(scale, 0.78);
 
-  const regionLabel = region ?? 'Philippines';
-  const coordText = formatCoordLabel(targetCoord);
-  const gridSpacing = 64;
+  // Curved quadratic Bezier route arc from previous pin to active pin
+  let arcPath = '';
+  if (prevPin) {
+    const midX = (prevPin.x + pin.x) * 0.5;
+    const midY = (prevPin.y + pin.y) * 0.5;
+    const dx = pin.x - prevPin.x;
+    const dy = pin.y - prevPin.y;
+    const dist = Math.hypot(dx, dy);
+    const curveLift = Math.min(48, Math.max(14, dist * 0.35));
+    const ctrlX = midX - (dy / Math.max(1, dist)) * curveLift * 0.55;
+    const ctrlY = midY + (dx / Math.max(1, dist)) * curveLift * 0.3 - curveLift * 0.5;
+    arcPath = `M ${prevPin.x.toFixed(1)} ${prevPin.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${pin.x.toFixed(1)} ${pin.y.toFixed(1)}`;
+  }
 
-  // Subtle background reference dots for major hubs so viewers keep geographic context during zoom.
-  const hubLabels: Array<{ name: string; lon: number; lat: number }> = [
-    { name: 'Manila', lon: 120.9842, lat: 14.5995 },
-    { name: 'Cebu', lon: 123.8854, lat: 10.3157 },
-    { name: 'Davao', lon: 125.4553, lat: 7.1907 },
-  ];
-
-  const activeIsSameHub = (name: string) =>
-    city.toLowerCase().includes(name.toLowerCase());
-
-  const safePatternId = `ph-map-grid-${city.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'ph'}`;
+  const safeId = `ed-map-${city.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'ph'}`;
+  const labelShiftLeft = pin.x > width * 0.6;
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       height="100%"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMid meet"
       className={className}
       style={{
         display: 'block',
         width: '100%',
         height: '100%',
         background:
-          'radial-gradient(circle at 60% 42%, #112A36 0%, #0B1526 55%, #070E1A 100%)',
+          'radial-gradient(circle at 50% 42%, #1C1A17 0%, #121318 62%, #0C0D11 100%)',
       }}
-      aria-label={`Animated map zooming to ${city}, ${province}`}
+      aria-label={`Location map highlighting ${city}, ${province}`}
     >
       <defs>
+        <radialGradient id={`${safeId}-glow`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(212, 175, 106, 0.5)" />
+          <stop offset="55%" stopColor="rgba(212, 175, 106, 0.14)" />
+          <stop offset="100%" stopColor="rgba(212, 175, 106, 0)" />
+        </radialGradient>
         <pattern
-          id={safePatternId}
-          width={gridSpacing}
-          height={gridSpacing}
+          id={`${safeId}-lines`}
+          width="36"
+          height="36"
           patternUnits="userSpaceOnUse"
         >
           <path
-            d={`M ${gridSpacing} 0 L 0 0 0 ${gridSpacing}`}
+            d="M 36 0 L 0 0 0 36"
             fill="none"
-            stroke="rgba(148, 163, 184, 0.12)"
-            strokeWidth={1}
+            stroke="rgba(232, 222, 200, 0.045)"
+            strokeWidth="1"
           />
         </pattern>
-        <radialGradient id={`${safePatternId}-glow`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(16, 185, 129, 0.45)" />
-          <stop offset="60%" stopColor="rgba(16, 185, 129, 0.12)" />
-          <stop offset="100%" stopColor="rgba(16, 185, 129, 0)" />
-        </radialGradient>
       </defs>
 
-      {/* Static subtle ocean graticule */}
-      <rect width={width} height={height} fill={`url(#${safePatternId})`} />
+      <rect width={width} height={height} fill={`url(#${safeId}-lines)`} />
 
-      {/* Camera-transformed Philippines archipelago */}
       <g
-        transform={`translate(${viewportAnchorX.toFixed(2)}, ${viewportAnchorY.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${(-camX).toFixed(2)}, ${(-camY).toFixed(2)})`}
+        transform={`translate(${baseCenterX.toFixed(1)}, ${baseCenterY.toFixed(1)}) scale(${scale.toFixed(4)}) translate(${(-camX).toFixed(1)}, ${(-camY).toFixed(1)})`}
       >
-        {/* Subtle compass latitude/longitude rings centered on target */}
+        {/* Warm gold halo under active destination */}
         <circle
           cx={pin.x}
           cy={pin.y}
-          r={140 / strokeScale}
-          fill="none"
-          stroke="rgba(52, 211, 153, 0.16)"
-          strokeWidth={1.2 / strokeScale}
-          strokeDasharray={`${6 / strokeScale} ${6 / strokeScale}`}
-        />
-        <circle
-          cx={pin.x}
-          cy={pin.y}
-          r={240 / strokeScale}
-          fill="none"
-          stroke="rgba(148, 163, 184, 0.12)"
-          strokeWidth={1 / strokeScale}
+          r={58 * invScale}
+          fill={`url(#${safeId}-glow)`}
         />
 
-        {/* Soft halo glow under the target city */}
-        <circle
-          cx={pin.x}
-          cy={pin.y}
-          r={115 * markerScale}
-          fill={`url(#${safePatternId}-glow)`}
-        />
-
-        {/* Simplified copyright-free island polygons */}
+        {/* Philippine archipelago islands */}
         {PHILIPPINES_ISLANDS.map((island) => {
           const highlighted = isRegionHighlighted(island.region, region);
           const pts = island.points
@@ -178,121 +155,79 @@ export const PhilippinesZoomMap: React.FC<PhilippinesZoomMapProps> = ({
               points={pts}
               fill={
                 highlighted
-                  ? 'rgba(16, 185, 129, 0.34)'
-                  : 'rgba(148, 163, 184, 0.18)'
+                  ? 'rgba(212, 175, 106, 0.24)'
+                  : 'rgba(228, 218, 198, 0.08)'
               }
               stroke={
                 highlighted
-                  ? 'rgba(110, 231, 183, 0.9)'
-                  : 'rgba(148, 163, 184, 0.48)'
+                  ? 'rgba(231, 203, 145, 0.72)'
+                  : 'rgba(228, 218, 198, 0.24)'
               }
-              strokeWidth={(highlighted ? 2.6 : 1.5) / strokeScale}
+              strokeWidth={(highlighted ? 1.4 : 0.9) / strokeScale}
               strokeLinejoin="round"
             />
           );
         })}
 
-        {/* Quiet reference hub markers for geographic orientation */}
-        {hubLabels.map((hub) => {
-          if (activeIsSameHub(hub.name)) return null;
-          const pt = projectToMapBox({ lon: hub.lon, lat: hub.lat }, width, height);
-          return (
-            <g key={hub.name} opacity={0.55}>
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={3.5 * markerScale}
-                fill="#CBD5E1"
-              />
-              <text
-                x={pt.x + 8 * markerScale}
-                y={pt.y + 4 * markerScale}
-                fill="#CBD5E1"
-                fontSize={12 * markerScale}
-                fontFamily="JetBrains Mono, monospace"
-                fontWeight={500}
-              >
-                {hub.name}
-              </text>
-            </g>
-          );
-        })}
+        {/* Curved flight arc connecting previous listing to active listing */}
+        {prevPin && arcPath ? (
+          <g>
+            <path
+              d={arcPath}
+              fill="none"
+              stroke="rgba(212, 175, 106, 0.55)"
+              strokeWidth={1.3 * invScale}
+              strokeDasharray={`${4 * invScale} ${3.5 * invScale}`}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={prevPin.x}
+              cy={prevPin.y}
+              r={2.8 * invScale}
+              fill="rgba(232, 222, 200, 0.65)"
+            />
+          </g>
+        ) : null}
 
-        {/* Animated expanding radar rings */}
+        {/* Subtle expanding ring around active pin */}
         <circle
           cx={pin.x}
           cy={pin.y}
-          r={(12 + pulseA * 76) * markerScale}
+          r={(6 + pulse * 30) * invScale}
           fill="none"
-          stroke="#34D399"
-          strokeWidth={2 * markerScale}
-          opacity={Math.max(0, 0.85 * (1 - pulseA))}
+          stroke="#E7CB91"
+          strokeWidth={1.2 * invScale}
+          opacity={Math.max(0, 0.75 * (1 - pulse))}
+        />
+
+        {/* Active city marker */}
+        <circle
+          cx={pin.x}
+          cy={pin.y}
+          r={5.5 * invScale}
+          fill="rgba(212, 175, 106, 0.35)"
+          stroke="#E7CB91"
+          strokeWidth={1.4 * invScale}
         />
         <circle
           cx={pin.x}
           cy={pin.y}
-          r={(12 + pulseB * 76) * markerScale}
-          fill="none"
-          stroke="#6EE7B7"
-          strokeWidth={1.6 * markerScale}
-          opacity={Math.max(0, 0.65 * (1 - pulseB))}
+          r={2.5 * invScale}
+          fill="#FFF8E7"
         />
 
-        {/* Target city pin marker */}
-        <circle
-          cx={pin.x}
-          cy={pin.y}
-          r={11 * markerScale}
-          fill="rgba(16, 185, 129, 0.28)"
-          stroke="#6EE7B7"
-          strokeWidth={2 * markerScale}
-        />
-        <circle
-          cx={pin.x}
-          cy={pin.y}
-          r={4.5 * markerScale}
-          fill="#ECFDF5"
-        />
-
-        {/* Pin callout label */}
-        <g
-          transform={`translate(${(pin.x + 16 * markerScale).toFixed(2)}, ${(pin.y - 10 * markerScale).toFixed(2)})`}
-        >
-          <rect
-            x={0}
-            y={-18 * markerScale}
-            width={Math.max(128, city.length * 8.8 + 26) * markerScale}
-            height={28 * markerScale}
-            rx={6 * markerScale}
-            fill="rgba(7, 14, 26, 0.82)"
-            stroke="rgba(110, 231, 183, 0.55)"
-            strokeWidth={1.2 * markerScale}
-          />
-          <text
-            x={12 * markerScale}
-            y={1 * markerScale}
-            fill="#A7F3D0"
-            fontSize={13 * markerScale}
-            fontFamily="Plus Jakarta Sans, DM Sans, sans-serif"
-            fontWeight={700}
-          >
-            {city.toUpperCase()}
-          </text>
-        </g>
-      </g>
-
-      {/* Subtle corner map telemetry label (coordinate & region indicator) */}
-      <g transform={`translate(${width - 24}, ${height - 24})`}>
+        {/* Clean unboxed city label */}
         <text
-          x={0}
-          y={0}
-          textAnchor="end"
-          fill="rgba(167, 243, 208, 0.78)"
-          fontSize={13}
-          fontFamily="JetBrains Mono, monospace"
-          fontWeight={500}
+          x={pin.x + (labelShiftLeft ? -10 : 10) * invScale}
+          y={pin.y + 4 * invScale}
+          textAnchor={labelShiftLeft ? 'end' : 'start'}
+          fill="#F5F2EB"
+          fontSize={12 * invScale}
+          fontFamily="'Plus Jakarta Sans', 'DM Sans', sans-serif"
+          fontWeight={600}
+          letterSpacing="0.02em"
         >
-          {coordText} · {regionLabel}
+          {city}
         </text>
       </g>
     </svg>

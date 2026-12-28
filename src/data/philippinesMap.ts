@@ -9,148 +9,210 @@ export interface IslandPolygon {
   points: GeoCoord[];
 }
 
-// Simplified, 100% original copyright-free geographic outlines (lon, lat)
-// covering the major Philippine islands for crisp animated 720p map zooms.
+// Detailed Philippine archipelago coastlines (lon, lat) for refined editorial cartography.
 export const PHILIPPINES_ISLANDS: IslandPolygon[] = [
   {
     name: 'Luzon',
     region: 'Luzon',
     points: [
-      { lon: 120.7, lat: 18.55 },
-      { lon: 121.6, lat: 18.5 },
-      { lon: 122.2, lat: 18.25 },
-      { lon: 122.5, lat: 17.2 },
-      { lon: 122.4, lat: 16.4 },
-      { lon: 121.6, lat: 15.6 },
-      { lon: 122.3, lat: 14.3 },
-      { lon: 123.5, lat: 13.85 },
-      { lon: 124.15, lat: 13.1 },
-      { lon: 123.85, lat: 12.55 },
-      { lon: 123.0, lat: 13.1 },
-      { lon: 122.25, lat: 13.3 },
-      { lon: 121.45, lat: 13.7 },
-      { lon: 120.6, lat: 13.85 },
-      { lon: 120.95, lat: 14.55 },
-      { lon: 120.6, lat: 14.85 },
-      { lon: 120.1, lat: 14.8 },
-      { lon: 119.85, lat: 15.85 },
-      { lon: 120.3, lat: 16.65 },
-      { lon: 120.4, lat: 17.65 },
+      { lon: 120.6, lat: 18.58 },
+      { lon: 121.05, lat: 18.62 },
+      { lon: 121.55, lat: 18.35 },
+      { lon: 121.95, lat: 18.42 },
+      { lon: 122.25, lat: 18.2 },
+      { lon: 122.35, lat: 17.75 },
+      { lon: 122.52, lat: 17.25 },
+      { lon: 122.48, lat: 16.78 },
+      { lon: 122.2, lat: 16.22 },
+      { lon: 121.85, lat: 15.85 },
+      { lon: 121.55, lat: 15.45 },
+      { lon: 121.65, lat: 14.95 },
+      { lon: 122.02, lat: 14.68 },
+      { lon: 122.38, lat: 14.32 },
+      { lon: 122.92, lat: 14.12 },
+      { lon: 123.38, lat: 13.95 },
+      { lon: 123.92, lat: 13.78 },
+      { lon: 124.08, lat: 13.48 },
+      { lon: 124.18, lat: 13.02 },
+      { lon: 123.92, lat: 12.56 },
+      { lon: 123.62, lat: 12.66 },
+      { lon: 123.22, lat: 13.08 },
+      { lon: 122.72, lat: 13.35 },
+      { lon: 122.42, lat: 13.68 },
+      { lon: 121.85, lat: 13.92 },
+      { lon: 121.48, lat: 13.68 },
+      { lon: 121.05, lat: 13.62 },
+      { lon: 120.62, lat: 13.85 },
+      { lon: 120.65, lat: 14.22 },
+      { lon: 120.96, lat: 14.48 },
+      { lon: 120.98, lat: 14.68 },
+      { lon: 120.72, lat: 14.84 },
+      { lon: 120.52, lat: 14.52 },
+      { lon: 120.32, lat: 14.68 },
+      { lon: 120.08, lat: 14.95 },
+      { lon: 119.95, lat: 15.48 },
+      { lon: 119.86, lat: 16.08 },
+      { lon: 120.18, lat: 16.22 },
+      { lon: 120.34, lat: 16.68 },
+      { lon: 120.42, lat: 17.28 },
+      { lon: 120.48, lat: 17.85 },
     ],
   },
   {
     name: 'Mindoro',
     region: 'Luzon',
     points: [
-      { lon: 120.4, lat: 13.45 },
-      { lon: 121.05, lat: 13.4 },
-      { lon: 121.55, lat: 12.95 },
-      { lon: 121.35, lat: 12.25 },
-      { lon: 120.75, lat: 12.45 },
+      { lon: 120.42, lat: 13.48 },
+      { lon: 120.92, lat: 13.52 },
+      { lon: 121.38, lat: 13.28 },
+      { lon: 121.56, lat: 12.88 },
+      { lon: 121.32, lat: 12.24 },
+      { lon: 120.95, lat: 12.36 },
+      { lon: 120.65, lat: 12.78 },
+      { lon: 120.46, lat: 13.15 },
     ],
   },
   {
     name: 'Palawan',
     region: 'Luzon',
     points: [
-      { lon: 119.5, lat: 11.45 },
-      { lon: 119.6, lat: 10.7 },
-      { lon: 118.85, lat: 9.75 },
-      { lon: 118.0, lat: 9.0 },
-      { lon: 117.15, lat: 8.35 },
-      { lon: 117.0, lat: 8.75 },
-      { lon: 117.85, lat: 9.55 },
-      { lon: 118.75, lat: 10.45 },
+      { lon: 119.52, lat: 11.42 },
+      { lon: 119.64, lat: 10.75 },
+      { lon: 119.22, lat: 10.12 },
+      { lon: 118.88, lat: 9.72 },
+      { lon: 118.32, lat: 9.18 },
+      { lon: 117.78, lat: 8.68 },
+      { lon: 117.28, lat: 8.32 },
+      { lon: 117.12, lat: 8.68 },
+      { lon: 117.58, lat: 9.15 },
+      { lon: 118.08, lat: 9.62 },
+      { lon: 118.68, lat: 10.22 },
+      { lon: 119.16, lat: 10.88 },
+    ],
+  },
+  {
+    name: 'Masbate',
+    region: 'Luzon',
+    points: [
+      { lon: 123.22, lat: 12.56 },
+      { lon: 123.68, lat: 12.42 },
+      { lon: 124.06, lat: 11.98 },
+      { lon: 123.82, lat: 11.78 },
+      { lon: 123.42, lat: 11.98 },
+      { lon: 123.16, lat: 12.28 },
     ],
   },
   {
     name: 'Panay',
     region: 'Visayas',
     points: [
-      { lon: 121.9, lat: 11.9 },
-      { lon: 122.95, lat: 11.6 },
-      { lon: 123.15, lat: 11.15 },
-      { lon: 122.6, lat: 10.6 },
-      { lon: 122.0, lat: 10.45 },
-      { lon: 121.95, lat: 11.1 },
+      { lon: 121.92, lat: 11.92 },
+      { lon: 122.42, lat: 11.78 },
+      { lon: 122.98, lat: 11.58 },
+      { lon: 123.18, lat: 11.18 },
+      { lon: 122.88, lat: 10.88 },
+      { lon: 122.58, lat: 10.62 },
+      { lon: 122.04, lat: 10.42 },
+      { lon: 121.92, lat: 10.82 },
+      { lon: 121.98, lat: 11.36 },
     ],
   },
   {
     name: 'Negros',
     region: 'Visayas',
     points: [
-      { lon: 122.95, lat: 10.95 },
-      { lon: 123.5, lat: 10.75 },
-      { lon: 123.35, lat: 9.9 },
-      { lon: 123.25, lat: 9.05 },
-      { lon: 122.6, lat: 9.55 },
-      { lon: 122.45, lat: 10.15 },
+      { lon: 122.92, lat: 10.96 },
+      { lon: 123.38, lat: 10.92 },
+      { lon: 123.48, lat: 10.45 },
+      { lon: 123.28, lat: 9.85 },
+      { lon: 123.26, lat: 9.04 },
+      { lon: 122.88, lat: 9.18 },
+      { lon: 122.52, lat: 9.52 },
+      { lon: 122.42, lat: 9.98 },
+      { lon: 122.72, lat: 10.45 },
     ],
   },
   {
     name: 'Cebu',
     region: 'Visayas',
     points: [
-      { lon: 123.95, lat: 11.3 },
-      { lon: 124.08, lat: 10.9 },
-      { lon: 124.0, lat: 10.35 },
-      { lon: 123.62, lat: 9.8 },
-      { lon: 123.33, lat: 9.42 },
-      { lon: 123.38, lat: 9.95 },
-      { lon: 123.75, lat: 10.6 },
+      { lon: 123.98, lat: 11.28 },
+      { lon: 124.08, lat: 10.88 },
+      { lon: 124.02, lat: 10.42 },
+      { lon: 123.82, lat: 9.96 },
+      { lon: 123.56, lat: 9.64 },
+      { lon: 123.34, lat: 9.42 },
+      { lon: 123.36, lat: 9.82 },
+      { lon: 123.58, lat: 10.28 },
+      { lon: 123.78, lat: 10.82 },
     ],
   },
   {
     name: 'Bohol',
     region: 'Visayas',
     points: [
-      { lon: 123.85, lat: 10.1 },
-      { lon: 124.55, lat: 10.05 },
-      { lon: 124.55, lat: 9.65 },
-      { lon: 123.82, lat: 9.62 },
+      { lon: 123.88, lat: 10.08 },
+      { lon: 124.36, lat: 10.14 },
+      { lon: 124.62, lat: 9.92 },
+      { lon: 124.52, lat: 9.62 },
+      { lon: 124.02, lat: 9.58 },
+      { lon: 123.78, lat: 9.76 },
     ],
   },
   {
     name: 'Leyte',
     region: 'Visayas',
     points: [
-      { lon: 124.3, lat: 11.55 },
-      { lon: 125.05, lat: 11.2 },
-      { lon: 125.18, lat: 10.35 },
-      { lon: 124.85, lat: 10.1 },
-      { lon: 124.75, lat: 10.75 },
-      { lon: 124.4, lat: 11.1 },
+      { lon: 124.32, lat: 11.52 },
+      { lon: 124.78, lat: 11.42 },
+      { lon: 125.06, lat: 11.12 },
+      { lon: 125.18, lat: 10.62 },
+      { lon: 125.12, lat: 10.18 },
+      { lon: 124.84, lat: 10.08 },
+      { lon: 124.68, lat: 10.52 },
+      { lon: 124.48, lat: 10.95 },
     ],
   },
   {
     name: 'Samar',
     region: 'Visayas',
     points: [
-      { lon: 124.4, lat: 12.6 },
-      { lon: 125.5, lat: 12.45 },
-      { lon: 125.75, lat: 11.2 },
-      { lon: 125.15, lat: 11.3 },
-      { lon: 124.75, lat: 12.0 },
+      { lon: 124.32, lat: 12.56 },
+      { lon: 124.98, lat: 12.62 },
+      { lon: 125.48, lat: 12.35 },
+      { lon: 125.68, lat: 11.78 },
+      { lon: 125.72, lat: 11.15 },
+      { lon: 125.24, lat: 11.24 },
+      { lon: 124.88, lat: 11.68 },
+      { lon: 124.52, lat: 12.14 },
     ],
   },
   {
     name: 'Mindanao',
     region: 'Mindanao',
     points: [
-      { lon: 122.05, lat: 6.9 },
-      { lon: 123.35, lat: 7.45 },
-      { lon: 123.6, lat: 8.6 },
-      { lon: 124.7, lat: 8.55 },
-      { lon: 125.45, lat: 9.75 },
-      { lon: 126.35, lat: 9.0 },
-      { lon: 126.55, lat: 7.5 },
-      { lon: 126.25, lat: 6.4 },
-      { lon: 125.55, lat: 7.1 },
-      { lon: 125.25, lat: 6.05 },
-      { lon: 124.65, lat: 5.8 },
-      { lon: 124.0, lat: 6.65 },
-      { lon: 123.25, lat: 6.85 },
-      { lon: 122.4, lat: 7.2 },
+      { lon: 122.06, lat: 6.9 },
+      { lon: 122.58, lat: 7.42 },
+      { lon: 123.18, lat: 7.92 },
+      { lon: 123.38, lat: 8.58 },
+      { lon: 123.82, lat: 8.28 },
+      { lon: 124.45, lat: 8.52 },
+      { lon: 124.78, lat: 9.02 },
+      { lon: 125.42, lat: 9.78 },
+      { lon: 126.12, lat: 9.36 },
+      { lon: 126.42, lat: 8.65 },
+      { lon: 126.58, lat: 7.62 },
+      { lon: 126.32, lat: 6.55 },
+      { lon: 126.05, lat: 6.95 },
+      { lon: 125.62, lat: 7.22 },
+      { lon: 125.42, lat: 6.62 },
+      { lon: 125.28, lat: 6.08 },
+      { lon: 124.88, lat: 5.78 },
+      { lon: 124.38, lat: 6.18 },
+      { lon: 124.08, lat: 6.82 },
+      { lon: 123.58, lat: 7.42 },
+      { lon: 123.12, lat: 7.22 },
+      { lon: 122.55, lat: 7.08 },
     ],
   },
 ];
@@ -189,6 +251,7 @@ export const PH_CITY_COORDS: Record<string, GeoCoord> = {
   'angeles city': { lon: 120.5887, lat: 15.145 },
   pampanga: { lon: 120.6901, lat: 15.0794 },
   lipa: { lon: 121.1627, lat: 13.9411 },
+  'lipa city': { lon: 121.1627, lat: 13.9411 },
   batangas: { lon: 121.0583, lat: 13.7565 },
   'tarlac city': { lon: 120.596, lat: 15.4755 },
   tarlac: { lon: 120.596, lat: 15.4755 },
@@ -222,36 +285,42 @@ export function resolveCityCoord(
   province: string,
   region?: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao',
 ): GeoCoord {
-  const cKey = city.trim().toLowerCase();
+  const cKey = city
+    .trim()
+    .toLowerCase()
+    .replace(/ñ/g, 'n');
   if (PH_CITY_COORDS[cKey]) return PH_CITY_COORDS[cKey];
-  const pKey = province.trim().toLowerCase();
+  const pKey = province
+    .trim()
+    .toLowerCase()
+    .replace(/ñ/g, 'n');
   if (PH_CITY_COORDS[pKey]) return PH_CITY_COORDS[pKey];
   return REGION_FALLBACK_COORDS[region ?? 'Luzon'];
 }
 
 export function formatCoordLabel(coord: GeoCoord): string {
-  const latStr = `${Math.abs(coord.lat).toFixed(4)}° ${coord.lat >= 0 ? 'N' : 'S'}`;
-  const lonStr = `${Math.abs(coord.lon).toFixed(4)}° ${coord.lon >= 0 ? 'E' : 'W'}`;
-  return `${latStr}, ${lonStr}`;
+  const latStr = `${Math.abs(coord.lat).toFixed(2)}°${coord.lat >= 0 ? 'N' : 'S'}`;
+  const lonStr = `${Math.abs(coord.lon).toFixed(2)}°${coord.lon >= 0 ? 'E' : 'W'}`;
+  return `${latStr} · ${lonStr}`;
 }
 
-// Base equirectangular projection for the Philippines (lon 116..128, lat 4.8..19.4)
-const LON_MIN = 116;
-const LON_MAX = 128;
-const LAT_MIN = 4.8;
-const LAT_MAX = 19.4;
+// Base equirectangular projection for the Philippines (lon 116.5..127.2, lat 5.2..19.1)
+const LON_MIN = 116.5;
+const LON_MAX = 127.2;
+const LAT_MIN = 5.2;
+const LAT_MAX = 19.1;
 
 export function projectToMapBox(
   coord: GeoCoord,
-  width = 1280,
-  height = 720,
+  width = 480,
+  height = 560,
 ): { x: number; y: number } {
   const lonSpan = LON_MAX - LON_MIN;
   const latSpan = LAT_MAX - LAT_MIN;
-  const scale = Math.min((width * 0.62) / lonSpan, (height * 0.88) / latSpan);
+  const scale = Math.min((width * 0.84) / lonSpan, (height * 0.86) / latSpan);
   const mapWidth = lonSpan * scale;
   const mapHeight = latSpan * scale;
-  const offsetX = (width - mapWidth) * 0.54;
+  const offsetX = (width - mapWidth) * 0.5;
   const offsetY = (height - mapHeight) * 0.5;
 
   return {

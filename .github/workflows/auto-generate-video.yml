@@ -1,4 +1,4 @@
-name: Stage 1 — Weekly Scrape & CapCut Script
+name: Stage 1 — Weekly Automated Video & 30 Shorts
 
 on:
   schedule:
@@ -7,15 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       render_mode:
-        description: 'capcut-script (recommended: human voice) or edge-tts-auto (backup)'
+        description: 'gemini-auto (default: pure Gemini TTS gemini-3.8-flash-lite-tts — zero robotic Edge-TTS) or capcut-script (manual SRT)'
         required: false
-        default: 'capcut-script'
+        default: 'gemini-auto'
         type: choice
         options:
+          - gemini-auto
           - capcut-script
-          - edge-tts-auto
+      include_shorts:
+        description: 'Render all 30 vertical 9:16 Shorts (reuses same voiceover clips — 0 extra quota)'
+        required: false
+        default: true
+        type: boolean
       upload_target:
-        description: 'Free hosting target (only used if render_mode is edge-tts-auto)'
+        description: 'Free hosting target for final download links sent to Discord'
         required: false
         default: 'github-release'
         type: choice
@@ -28,9 +33,9 @@ permissions:
   contents: write
 
 jobs:
-  prepare-weekly-script:
+  weekly-broadcast-and-shorts:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
@@ -40,6 +45,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Restore cached Gemini voiceover WAV clips (saves free quota & enables resume)
+        uses: actions/cache/restore@v4
+        with:
+          path: public/audio-cache
+          key: voiceover-cache-${{ hashFiles('data/current_batch.json') }}-${{ github.run_id }}
+          restore-keys: |
+            voiceover-cache-
 
       - name: Install Node dependencies & scraper packages
         run: |
@@ -57,46 +70,64 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run generate-scripts
 
-      - name: Export CapCut script (Intro + 30 listings + Outro) & notify Discord
-        if: ${{ (github.event.inputs.render_mode || 'capcut-script') == 'capcut-script' }}
+      - name: Export optional CapCut SRT script (manual mode only)
+        if: ${{ github.event.inputs.render_mode == 'capcut-script' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_REF: ${{ github.ref_name }}
         run: npm run export-capcut
 
-      - name: Reset voiceover sync mode to per-slide when using Edge-TTS fallback
-        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+      - name: Install FFmpeg, zip & Remotion renderer
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
         run: |
-          echo '{ "mode": "per-slide", "fps": 24 }' > data/voiceover_sync.json
+          sudo apt-get update && sudo apt-get install -y ffmpeg zip
+          npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer @remotion/bundler music-metadata googleapis
 
-      - name: Setup Python 3.11 (Edge-TTS backup only)
-        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install FFmpeg, edge-tts & Remotion (Edge-TTS backup only)
-        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install --no-cache-dir edge-tts
-          npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer music-metadata googleapis
-
-      - name: Generate Edge-TTS audio & render backup video
-        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+      - name: Generate per-slide voiceover WAVs (pure Gemini TTS — zero robotic Edge-TTS)
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
         env:
-          TTS_ENGINE: edge-tts
-          EDGE_TTS_VOICE: fil-PH-BlessicaNeural
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: gemini-3.8-flash-lite-tts
+          GEMINI_TTS_VOICE: Kore
+          GEMINI_TTS_DELAY_MS: '6500'
+          GEMINI_TTS_ALLOW_EDGE_FALLBACK: 'false'
         run: |
-          rm -rf public/audio && mkdir -p public/audio
-          npm run generate-audio
+          rm -rf public/audio && mkdir -p public/audio public/audio-cache
+          npm run generate-gemini-audio
           npm run generate-ambient
+
+      - name: Save Gemini voiceover cache (preserves partial progress even on quota pause)
+        if: always() && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && hashFiles('public/audio-cache/*.wav') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: public/audio-cache
+          key: voiceover-cache-${{ hashFiles('data/current_batch.json') }}-${{ github.run_id }}
+
+      - name: Render full 16:9 weekly broadcast video (720p @ 24fps)
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        run: |
           mkdir -p out
           npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
 
-      - name: Publish backup Edge-TTS video & alert Discord
-        if: ${{ github.event.inputs.render_mode == 'edge-tts-auto' }}
+      - name: Render all 30 vertical 9:16 Shorts & zip archive
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && (github.event.inputs.include_shorts != false) }}
+        env:
+          REMOTION_CONCURRENCY: '2'
+        run: npm run render-shorts
+
+      - name: Upload backup artifacts (full video + Shorts pack)
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: foreclosed-weekly-and-shorts
+          path: |
+            out/foreclosed-weekly.mp4
+            out/foreclosed-shorts-pack.zip
+          retention-days: 14
+
+      - name: Publish free download links & notify Discord
+        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -109,14 +140,14 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: npm run upload
 
-      - name: Commit updated JSON & CapCut script back to repository
+      - name: Commit updated batch & voiceover manifest back to repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/seen_ids.json data/current_batch.json data/capcut_script.txt data/capcut_script.srt data/capcut_segments.json data/voiceover_sync.json
+          git add data/seen_ids.json data/current_batch.json data/voiceover_manifest.json
           if git diff --staged --quiet; then
             echo "No state changes to commit."
           else
-            git commit -m "chore(data): update weekly foreclosed batch & CapCut script [skip ci]"
+            git commit -m "chore(data): update weekly batch & exact audio manifest [skip ci]"
             git push
           fi

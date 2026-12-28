@@ -4,10 +4,15 @@ on:
   push:
     paths:
       - 'audio-inbox/*.mp3'
+      - 'audio-inbox/*.MP3'
       - 'audio-inbox/*.wav'
+      - 'audio-inbox/*.WAV'
       - 'audio-inbox/*.m4a'
+      - 'audio-inbox/*.M4A'
       - 'audio-inbox/*.aac'
+      - 'audio-inbox/*.AAC'
       - 'audio-inbox/*.ogg'
+      - 'audio-inbox/*.OGG'
   workflow_dispatch:
     inputs:
       upload_target:
@@ -40,28 +45,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check for audio file in audio-inbox/
+        id: check_audio
+        run: |
+          shopt -s nullglob nocaseglob
+          files=(audio-inbox/*.mp3 audio-inbox/*.wav audio-inbox/*.m4a audio-inbox/*.aac audio-inbox/*.ogg)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "has_audio=false" >> "$GITHUB_OUTPUT"
+            echo "No audio file in audio-inbox/ (likely a cleanup delete commit) — skipping render."
+          else
+            echo "has_audio=true" >> "$GITHUB_OUTPUT"
+            echo "Found audio file(s): ${files[*]}"
+          fi
+
       - name: Setup Node.js 20
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Setup Python 3.11 for faster-whisper sync
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install FFmpeg and free faster-whisper
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install --no-cache-dir faster-whisper
 
       - name: Install Node dependencies & Remotion renderer
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           npm install --legacy-peer-deps
           npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer music-metadata googleapis
 
       - name: Align CapCut voiceover to slides (faster-whisper + FFmpeg fallback)
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         env:
           WHISPER_MODEL: ${{ github.event.inputs.whisper_model || 'base' }}
         run: |
@@ -70,14 +93,17 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs'; const sync = JSON.parse(fs.readFileSync('./data/voiceover_sync.json','utf8')); console.log('Sync summary:', { method: sync.alignmentMethod, matched: sync.matchedBoundaries, introFrames: sync.introDurationFrames, outroFrames: sync.outroDurationFrames, totalMinutes: (sync.totalDurationSeconds/60).toFixed(2) });"
 
       - name: Synthesize 100% original copyright-free ambient music bed
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         run: npm run generate-ambient
 
       - name: Render 720p 24fps Remotion video (synced to CapCut voice)
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p out
           npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
 
       - name: Upload video artifact as backup (never commit MP4 to Git)
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: foreclosed-weekly-capcut-720p
@@ -85,6 +111,7 @@ jobs:
           retention-days: 14
 
       - name: Publish free video link & alert Discord for manual YouTube/Facebook upload
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -98,6 +125,7 @@ jobs:
         run: npm run upload
 
       - name: Commit synced slide timings back to repository
+        if: steps.check_audio.outputs.has_audio == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,68 +1,33 @@
 import React from 'react';
 import { Composition } from 'remotion';
-import { MainVideo, type MainVideoProps } from './MainVideo';
+import { MainVideo, buildEpisodeFrameTotal, type MainVideoProps, type ManifestClipRef } from './MainVideo';
+import { ShortVideo, type ShortVideoProps } from './components/ShortCard';
 import batchData from '../../data/current_batch.json';
 import settingsData from '../../data/settings.json';
-import voiceoverSyncData from '../../data/voiceover_sync.json';
+import manifestData from '../../data/voiceover_manifest.json';
 import {
-  DEFAULT_SLIDE_FRAMES,
   DEFAULT_STUDIO_SETTINGS,
-  INTRO_DURATION_FRAMES,
-  OUTRO_DURATION_FRAMES,
   type PropertyListing,
   type StudioSettings,
 } from '../scraper/types';
 
-interface VoiceoverSyncState {
-  mode?: 'master' | 'per-slide';
-  audioPath?: string;
-  introDurationFrames?: number;
-  outroDurationFrames?: number;
-  totalDurationFrames?: number;
+interface ManifestFile {
+  clips?: Record<string, ManifestClipRef>;
 }
 
-const VIDEO_WIDTH = 1280;
-const VIDEO_HEIGHT = 720;
 const VIDEO_FPS = 24;
-
 const listings = batchData as PropertyListing[];
 const settings: StudioSettings = {
   ...DEFAULT_STUDIO_SETTINGS,
   ...(settingsData as Partial<StudioSettings>),
   fps: VIDEO_FPS,
 };
-const voiceoverSync = voiceoverSyncData as VoiceoverSyncState;
-const isMasterMode =
-  voiceoverSync.mode === 'master' && Boolean(voiceoverSync.audioPath);
-
-const resolvedIntroFrames =
-  isMasterMode && voiceoverSync.introDurationFrames
-    ? voiceoverSync.introDurationFrames
-    : INTRO_DURATION_FRAMES;
-const resolvedOutroFrames =
-  isMasterMode && voiceoverSync.outroDurationFrames
-    ? voiceoverSync.outroDurationFrames
-    : OUTRO_DURATION_FRAMES;
-
-function computeTotalFrames(
-  items: PropertyListing[],
-  introFrames: number,
-  outroFrames: number,
-): number {
-  const slidesSum = items.reduce(
-    (sum, item) => sum + (item.durationInFrames ?? DEFAULT_SLIDE_FRAMES),
-    0,
-  );
-  return introFrames + slidesSum + outroFrames;
-}
+const manifest = (manifestData ?? {}) as ManifestFile;
+const clips = manifest.clips ?? {};
 
 export const RemotionRoot: React.FC = () => {
-  const totalDurationInFrames = computeTotalFrames(
-    listings,
-    resolvedIntroFrames,
-    resolvedOutroFrames,
-  );
-  const defaultProps: MainVideoProps = {
+  const mainDuration = buildEpisodeFrameTotal(listings, clips);
+  const defaultMainProps: MainVideoProps = {
     listings,
     settings,
     weekLabel: new Date().toLocaleDateString('en-PH', {
@@ -70,35 +35,66 @@ export const RemotionRoot: React.FC = () => {
       month: 'long',
       day: 'numeric',
     }),
-    masterVoiceoverPath: isMasterMode ? voiceoverSync.audioPath ?? null : null,
-    introDurationFrames: resolvedIntroFrames,
-    outroDurationFrames: resolvedOutroFrames,
+    clips,
+  };
+
+  const firstListing = listings[0];
+  const shortCtaClip = clips['short-cta'];
+  const shortCtaFrames = shortCtaClip?.durationInFrames ?? 78;
+  const defaultShortProps: ShortVideoProps = {
+    listing: firstListing,
+    allListings: listings,
+    index: 0,
+    total: listings.length,
+    settings,
+    shortCtaAudioPath: shortCtaClip?.audioPath ?? null,
+    shortCtaFrames,
   };
 
   return (
-    <Composition
-      id="MainVideo"
-      component={MainVideo as unknown as React.FC<Record<string, unknown>>}
-      durationInFrames={totalDurationInFrames}
-      fps={VIDEO_FPS}
-      width={VIDEO_WIDTH}
-      height={VIDEO_HEIGHT}
-      defaultProps={defaultProps as unknown as Record<string, unknown>}
-      calculateMetadata={({ props }) => {
-        const typed = props as unknown as MainVideoProps;
-        const introF = typed.introDurationFrames ?? resolvedIntroFrames;
-        const outroF = typed.outroDurationFrames ?? resolvedOutroFrames;
-        return {
-          durationInFrames: computeTotalFrames(
-            typed.listings ?? listings,
-            introF,
-            outroF,
-          ),
-          fps: VIDEO_FPS,
-          width: VIDEO_WIDTH,
-          height: VIDEO_HEIGHT,
-        };
-      }}
-    />
+    <>
+      <Composition
+        id="MainVideo"
+        component={MainVideo as unknown as React.FC<Record<string, unknown>>}
+        durationInFrames={mainDuration}
+        fps={VIDEO_FPS}
+        width={1280}
+        height={720}
+        defaultProps={defaultMainProps as unknown as Record<string, unknown>}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as MainVideoProps;
+          return {
+            durationInFrames: buildEpisodeFrameTotal(
+              typed.listings ?? listings,
+              typed.clips ?? clips,
+            ),
+            fps: VIDEO_FPS,
+            width: 1280,
+            height: 720,
+          };
+        }}
+      />
+
+      <Composition
+        id="ShortVideo"
+        component={ShortVideo as unknown as React.FC<Record<string, unknown>>}
+        durationInFrames={(firstListing?.durationInFrames ?? 432) + shortCtaFrames}
+        fps={VIDEO_FPS}
+        width={720}
+        height={1280}
+        defaultProps={defaultShortProps as unknown as Record<string, unknown>}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as ShortVideoProps;
+          const bodyF = typed.listing?.durationInFrames ?? 432;
+          const ctaF = typed.shortCtaFrames ?? 78;
+          return {
+            durationInFrames: bodyF + ctaF,
+            fps: VIDEO_FPS,
+            width: 720,
+            height: 1280,
+          };
+        }}
+      />
+    </>
   );
 };

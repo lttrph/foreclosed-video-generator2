@@ -19,6 +19,10 @@ import {
   sendDiscordVideoAlert,
 } from './src/utils/discordNotifier.ts';
 import { buildCapCutScriptPackage } from './src/content/capcutScript.ts';
+import {
+  generateAllVoiceoverClips,
+  type VoiceoverManifest,
+} from './src/content/geminiTts.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
@@ -42,15 +46,22 @@ const ALLOWED_PIPELINE_FILES = [
   'src/content/align_voiceover.py',
   'src/content/pronunciation.ts',
   'src/content/ttsGenerator.ts',
+  'src/content/geminiTts.ts',
+  'src/content/renderShorts.ts',
   'src/content/ambientGenerator.ts',
   'src/data/philippinesMap.ts',
   'src/components/PhilippinesZoomMap.tsx',
   'src/remotion/index.ts',
+  'src/remotion/theme.ts',
   'src/remotion/Root.tsx',
   'src/remotion/MainVideo.tsx',
   'src/remotion/components/IntroSlide.tsx',
+  'src/remotion/components/TopDealsSlide.tsx',
+  'src/remotion/components/ChapterSlide.tsx',
   'src/remotion/components/PropertyCard.tsx',
+  'src/remotion/components/ComparisonSlide.tsx',
   'src/remotion/components/OutroSlide.tsx',
+  'src/remotion/components/ShortCard.tsx',
   'src/utils/uploader.ts',
   'src/utils/uploadKit.ts',
   'src/utils/discordNotifier.ts',
@@ -448,6 +459,41 @@ async function createApp() {
       });
     } catch (err) {
       const message = (err as Error).message || 'Failed to generate narration script.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/audio/manifest', async (_req: Request, res: Response) => {
+    try {
+      const manifestPath = path.join(DATA_DIR, 'voiceover_manifest.json');
+      const manifest = await readJson<VoiceoverManifest>(manifestPath, {
+        generatedAt: '',
+        fps: 24,
+        voice: 'Kore',
+        model: 'gemini-3.8-flash-lite-tts',
+        geminiCount: 0,
+        edgeFallbackCount: 0,
+        cacheHitCount: 0,
+        clips: {},
+      });
+      res.json(manifest);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/audio/generate', async (req: Request, res: Response) => {
+    try {
+      const { propertyId } = (req.body ?? {}) as { propertyId?: string };
+      const manifest = await generateAllVoiceoverClips({
+        onlyListingId:
+          typeof propertyId === 'string' && propertyId.trim()
+            ? propertyId.trim()
+            : undefined,
+      });
+      res.json({ ok: true, manifest });
+    } catch (err) {
+      const message = (err as Error).message || 'Voiceover generation failed.';
       res.status(500).json({ error: message });
     }
   });

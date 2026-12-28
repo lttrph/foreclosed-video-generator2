@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Building2,
   Check,
   ChevronLeft,
   ChevronRight,
   Copy,
   Download,
+  Film,
+  Mic,
   Pause,
   Play,
   RotateCcw,
   Save,
   Send,
-  ShieldCheck,
+  Smartphone,
   Sparkles,
   Volume2,
   VolumeX,
@@ -30,6 +31,20 @@ import { buildPublishingUploadKit } from '../utils/uploadKit';
 import { buildCapCutScriptPackage } from '../content/capcutScript';
 import { normalizeForTaglishTts } from '../content/pronunciation';
 import { PhilippinesZoomMap } from './PhilippinesZoomMap';
+import {
+  BROADCAST_THEME,
+  REGION_TAGLINE,
+  SOURCE_META,
+  estimateMonthlyAmortization,
+  getActiveCaption,
+  getDiscountPercent,
+  getEditorialImageForProperty,
+  getOccupancyLabel,
+  getRegionSlug,
+  getSmartHighlight,
+  groupListingsByRegion,
+  pickTopDeals,
+} from '../remotion/theme';
 
 interface VideoStudioViewProps {
   listings: PropertyListing[];
@@ -49,20 +64,41 @@ interface VideoStudioViewProps {
 }
 
 interface TimelineSegment {
-  kind: 'intro' | 'property' | 'outro';
+  kind: 'intro' | 'top-deals' | 'chapter' | 'property' | 'comparison' | 'outro';
   startFrame: number;
   endFrame: number;
   durationFrames: number;
   listing?: PropertyListing;
+  previousListing?: PropertyListing;
   propertyIndex?: number;
+  chapterNumber?: number;
+  region?: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
+  regionCount?: number;
+  audioPath?: string | null;
 }
 
-const SOURCE_BADGE_BG: Record<PropertyListing['source'], string> = {
-  'Pag-IBIG': 'bg-emerald-700 text-white',
-  BDO: 'bg-blue-700 text-white',
-  BPI: 'bg-rose-800 text-white',
-  SecurityBank: 'bg-slate-800 text-white',
+const REGION_CENTER: Record<
+  'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao',
+  { city: string; province: string }
+> = {
+  'Metro Manila': { city: 'Manila', province: 'Metro Manila' },
+  Luzon: { city: 'Santa Rosa', province: 'Laguna' },
+  Visayas: { city: 'Cebu City', province: 'Cebu' },
+  Mindanao: { city: 'Davao City', province: 'Davao del Sur' },
 };
+
+const TOP_DEALS_FRAMES = 180;
+const CHAPTER_FRAMES = 78;
+const COMPARISON_FRAMES = 156;
+
+interface AudioManifestState {
+  generatedAt?: string;
+  model?: string;
+  voice?: string;
+  geminiCount?: number;
+  edgeFallbackCount?: number;
+  clips?: Record<string, { audioPath: string; durationInFrames: number; engine: string }>;
+}
 
 export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
   listings,
@@ -76,60 +112,126 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 }) => {
   const fps = settings.fps || 24;
 
-  const { segments, totalFrames } = useMemo(() => {
-    const segs: TimelineSegment[] = [
-      {
-        kind: 'intro',
-        startFrame: 0,
-        endFrame: INTRO_DURATION_FRAMES,
-        durationFrames: INTRO_DURATION_FRAMES,
-      },
-    ];
-    let cursor = INTRO_DURATION_FRAMES;
-
-    listings.forEach((listing, idx) => {
-      const dur = listing.durationInFrames ?? DEFAULT_SLIDE_FRAMES;
-      segs.push({
-        kind: 'property',
-        startFrame: cursor,
-        endFrame: cursor + dur,
-        durationFrames: dur,
-        listing,
-        propertyIndex: idx,
-      });
-      cursor += dur;
-    });
-
-    segs.push({
-      kind: 'outro',
-      startFrame: cursor,
-      endFrame: cursor + OUTRO_DURATION_FRAMES,
-      durationFrames: OUTRO_DURATION_FRAMES,
-    });
-    cursor += OUTRO_DURATION_FRAMES;
-
-    return { segments: segs, totalFrames: cursor };
-  }, [listings]);
+  const [formatMode, setFormatMode] = useState<'full' | 'shorts'>('full');
+  const [shortIndex, setShortIndex] = useState(0);
+  const [manifest, setManifest] = useState<AudioManifestState | null>(null);
+  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
+  const [audioStatusMsg, setAudioStatusMsg] = useState<string | null>(null);
+  const [showCapCutBackup, setShowCapCutBackup] = useState(false);
 
   const [currentFrame, setCurrentFrame] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.5 | 2>(1);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
-  const [previewMode, setPreviewMode] = useState<'safe-cards' | 'downloaded-photos'>(
-    settings.visualMode ?? 'safe-cards',
-  );
   const [draftScript, setDraftScript] = useState('');
   const [isSavingScript, setIsSavingScript] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAlertingDiscord, setIsAlertingDiscord] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [doneChunks, setDoneChunks] = useState<Record<number, boolean>>({});
-  const lastSpokenSegmentRef = useRef<string>('');
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const lastSpokenRef = useRef<string>('');
+  const realAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    setPreviewMode(settings.visualMode ?? 'safe-cards');
-  }, [settings.visualMode]);
+    fetch('/api/audio/manifest')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setManifest(data as AudioManifestState);
+      })
+      .catch(() => {
+        // Optional manifest
+      });
+  }, []);
+
+  const topDeals = useMemo(() => pickTopDeals(listings, 3), [listings]);
+  const regionGroups = useMemo(() => groupListingsByRegion(listings), [listings]);
+  const lowestEight = useMemo(
+    () => [...listings].sort((a, b) => a.minimumBidPrice - b.minimumBidPrice).slice(0, 8),
+    [listings],
+  );
+
+  const { segments, totalFrames } = useMemo(() => {
+    const clips = manifest?.clips ?? {};
+    const segs: TimelineSegment[] = [];
+    let cursor = 0;
+
+    const introDur = clips['intro']?.durationInFrames ?? INTRO_DURATION_FRAMES;
+    segs.push({
+      kind: 'intro',
+      startFrame: cursor,
+      endFrame: cursor + introDur,
+      durationFrames: introDur,
+      audioPath: clips['intro']?.audioPath ?? null,
+    });
+    cursor += introDur;
+
+    const topDur = clips['top-deals']?.durationInFrames ?? TOP_DEALS_FRAMES;
+    segs.push({
+      kind: 'top-deals',
+      startFrame: cursor,
+      endFrame: cursor + topDur,
+      durationFrames: topDur,
+      audioPath: clips['top-deals']?.audioPath ?? null,
+    });
+    cursor += topDur;
+
+    let prev: PropertyListing | undefined;
+    regionGroups.forEach((group, gIdx) => {
+      const rKey = getRegionSlug(group.region);
+      const rDur = clips[rKey]?.durationInFrames ?? CHAPTER_FRAMES;
+      segs.push({
+        kind: 'chapter',
+        startFrame: cursor,
+        endFrame: cursor + rDur,
+        durationFrames: rDur,
+        chapterNumber: gIdx + 1,
+        region: group.region,
+        regionCount: group.items.length,
+        audioPath: clips[rKey]?.audioPath ?? null,
+      });
+      cursor += rDur;
+
+      group.items.forEach(({ listing, globalIndex }) => {
+        const k = listing.id.replace(/[^a-zA-Z0-9_-]/g, '');
+        const dur =
+          clips[k]?.durationInFrames ??
+          listing.durationInFrames ??
+          DEFAULT_SLIDE_FRAMES;
+        segs.push({
+          kind: 'property',
+          startFrame: cursor,
+          endFrame: cursor + dur,
+          durationFrames: dur,
+          listing,
+          previousListing: prev,
+          propertyIndex: globalIndex,
+          audioPath: clips[k]?.audioPath ?? listing.audioPath ?? null,
+        });
+        cursor += dur;
+        prev = listing;
+      });
+    });
+
+    segs.push({
+      kind: 'comparison',
+      startFrame: cursor,
+      endFrame: cursor + COMPARISON_FRAMES,
+      durationFrames: COMPARISON_FRAMES,
+    });
+    cursor += COMPARISON_FRAMES;
+
+    const outroDur = clips['outro']?.durationInFrames ?? OUTRO_DURATION_FRAMES;
+    segs.push({
+      kind: 'outro',
+      startFrame: cursor,
+      endFrame: cursor + outroDur,
+      durationFrames: outroDur,
+      audioPath: clips['outro']?.audioPath ?? null,
+    });
+    cursor += outroDur;
+
+    return { segments: segs, totalFrames: cursor };
+  }, [listings, regionGroups, manifest]);
 
   const activeSegment = useMemo(() => {
     return (
@@ -146,9 +248,30 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     localFrame / Math.max(1, activeSegment.durationFrames),
   );
 
-  // Jump directly to a listing when clicked from Overview/Listings.
+  // Active Short listing
+  const safeShortIdx = Math.min(Math.max(0, shortIndex), Math.max(0, listings.length - 1));
+  const activeShort = listings[safeShortIdx];
+  const shortClipKey = activeShort?.id.replace(/[^a-zA-Z0-9_-]/g, '') ?? '';
+  const shortDurationFrames =
+    manifest?.clips?.[shortClipKey]?.durationInFrames ??
+    activeShort?.durationInFrames ??
+    DEFAULT_SLIDE_FRAMES;
+  const shortProgress =
+    formatMode === 'shorts'
+      ? Math.min(1, (currentFrame % Math.max(1, shortDurationFrames)) / Math.max(1, shortDurationFrames))
+      : localProgress;
+
   useEffect(() => {
     if (!selectedListingId) return;
+    if (formatMode === 'shorts') {
+      const idx = listings.findIndex((l) => l.id === selectedListingId);
+      if (idx >= 0) {
+        setShortIndex(idx);
+        setCurrentFrame(0);
+        setIsPlaying(false);
+      }
+      return;
+    }
     const match = segments.find(
       (s) => s.kind === 'property' && s.listing?.id === selectedListingId,
     );
@@ -156,29 +279,32 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
       setCurrentFrame(match.startFrame);
       setIsPlaying(false);
     }
-  }, [selectedListingId, segments]);
+  }, [selectedListingId, segments, formatMode, listings]);
 
   useEffect(() => {
-    if (activeSegment.kind === 'property' && activeSegment.listing) {
-      setDraftScript(activeSegment.listing.narrationScript ?? '');
+    const targetListing = formatMode === 'shorts' ? activeShort : activeSegment.listing;
+    if (targetListing) {
+      setDraftScript(targetListing.narrationScript ?? '');
     } else {
       setDraftScript('');
     }
-  }, [activeSegment.kind, activeSegment.listing?.id, activeSegment.listing?.narrationScript]);
+  }, [formatMode, activeShort?.id, activeSegment.kind, activeSegment.listing?.id]);
 
+  // Playback loop
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
     let lastTime = performance.now();
+    const limit = formatMode === 'shorts' ? shortDurationFrames : totalFrames;
 
     const tick = (now: number) => {
       const elapsedSec = (now - lastTime) / 1000;
       lastTime = now;
       setCurrentFrame((prev) => {
         const next = prev + elapsedSec * fps * playbackRate;
-        if (next >= totalFrames - 1) {
+        if (next >= limit - 1) {
           setIsPlaying(false);
-          return totalFrames - 1;
+          return limit - 1;
         }
         return next;
       });
@@ -187,124 +313,147 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, fps, playbackRate, totalFrames]);
+  }, [isPlaying, fps, playbackRate, totalFrames, formatMode, shortDurationFrames]);
 
-  // Original procedural ambient chord preview via Web Audio API (100% copyright-free).
+  // Real audio clip playback when generated, or gentle browser preview voice fallback.
   useEffect(() => {
-    if (
-      isPlaying &&
-      voiceEnabled &&
-      settings.includeProceduralMusic !== false &&
-      settings.ambientVolume > 0
-    ) {
-      try {
-        if (!audioCtxRef.current) {
-          const AudioContextCtor = window.AudioContext;
-          if (!AudioContextCtor) return;
-          const ctx = new AudioContextCtor();
-          const gain = ctx.createGain();
-          gain.gain.value = Math.min(0.05, settings.ambientVolume * 0.45);
-          gain.connect(ctx.destination);
-
-          [130.81, 196.0, 246.94, 293.66].forEach((freq) => {
-            const osc = ctx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-            osc.connect(gain);
-            osc.start();
-          });
-
-          audioCtxRef.current = ctx;
-        } else if (audioCtxRef.current.state === 'suspended') {
-          void audioCtxRef.current.resume();
-        }
-      } catch {
-        // Ignore autoplay blocks
+    const stopAll = () => {
+      if (realAudioRef.current) {
+        realAudioRef.current.pause();
+        realAudioRef.current = null;
       }
-    } else if (audioCtxRef.current && audioCtxRef.current.state === 'running') {
-      void audioCtxRef.current.suspend();
-    }
-  }, [isPlaying, voiceEnabled, settings.includeProceduralMusic, settings.ambientVolume]);
-
-  useEffect(() => {
-    return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close();
-      }
     };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
     if (!isPlaying || !voiceEnabled) {
-      window.speechSynthesis.cancel();
-      lastSpokenSegmentRef.current = '';
+      stopAll();
+      lastSpokenRef.current = '';
       return;
     }
 
-    const segKey = `${activeSegment.kind}:${activeSegment.listing?.id ?? 'static'}`;
-    if (lastSpokenSegmentRef.current === segKey) return;
-    lastSpokenSegmentRef.current = segKey;
+    const activeAudioPath =
+      formatMode === 'shorts'
+        ? manifest?.clips?.[shortClipKey]?.audioPath ?? activeShort?.audioPath ?? null
+        : activeSegment.audioPath ?? null;
 
-    window.speechSynthesis.cancel();
+    const key =
+      formatMode === 'shorts'
+        ? `short:${activeShort?.id ?? ''}`
+        : `${activeSegment.kind}:${activeSegment.listing?.id ?? activeSegment.region ?? 'static'}`;
 
-    let textToSpeak = '';
-    if (activeSegment.kind === 'intro') {
-      textToSpeak = `${settings.brokerageName}. Weekly foreclosed property briefing featuring ${listings.length} assets across the Philippines.`;
-    } else if (activeSegment.kind === 'property' && activeSegment.listing) {
-      textToSpeak = activeSegment.listing.narrationScript ?? '';
-    } else {
-      textToSpeak = `Contact ${settings.agentName} at ${settings.brokerageName} for bid forms and ocular inspections.`;
+    if (lastSpokenRef.current === key) return;
+    lastSpokenRef.current = key;
+    stopAll();
+
+    if (activeAudioPath) {
+      const audio = new Audio(`/${activeAudioPath.replace(/^\/+/, '')}`);
+      audio.playbackRate = playbackRate;
+      realAudioRef.current = audio;
+      void audio.play().catch(() => {
+        // Fallback blocked by autoplay policy
+      });
+      return;
     }
 
-    if (!textToSpeak) return;
-    const utterance = new SpeechSynthesisUtterance(
-      normalizeForTaglishTts(textToSpeak),
-    );
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice =
-      voices.find((v) => /fil[-_]ph/i.test(v.lang) && /blessica|female|rosa/i.test(v.name)) ||
-      voices.find((v) => /fil[-_]ph|tl[-_]ph/i.test(v.lang)) ||
-      voices.find((v) => /en[-_]ph/i.test(v.lang) && /rosa|female/i.test(v.name)) ||
-      voices.find((v) => /en[-_]ph/i.test(v.lang)) ||
-      voices.find((v) => /female|ava|aria|samantha|zira/i.test(v.name));
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
-      utterance.lang = preferredVoice.lang;
-    } else {
-      utterance.lang = 'fil-PH';
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const textToSpeak =
+        formatMode === 'shorts'
+          ? activeShort?.narrationScript ?? ''
+          : activeSegment.kind === 'property'
+            ? activeSegment.listing?.narrationScript ?? ''
+            : activeSegment.kind === 'intro'
+              ? `Welcome to ${settings.brokerageName}. This week features ${listings.length} foreclosed properties across the Philippines.`
+              : activeSegment.kind === 'chapter' && activeSegment.region
+                ? `Moving to ${activeSegment.region}.`
+                : activeSegment.kind === 'outro'
+                  ? `Contact ${settings.agentName} at ${settings.brokerageName} for bidding forms and inspection schedules.`
+                  : '';
+      if (!textToSpeak) return;
+      const utt = new SpeechSynthesisUtterance(normalizeForTaglishTts(textToSpeak));
+      const voices = window.speechSynthesis.getVoices();
+      const chosen =
+        voices.find((v) => /fil[-_]ph|tl[-_]ph/i.test(v.lang)) ||
+        voices.find((v) => /en[-_]ph/i.test(v.lang)) ||
+        voices.find((v) => /female|ava|aria|samantha/i.test(v.name));
+      if (chosen) {
+        utt.voice = chosen;
+        utt.lang = chosen.lang;
+      }
+      utt.rate = Math.min(1.3, 0.96 * playbackRate);
+      window.speechSynthesis.speak(utt);
     }
-    utterance.rate = Math.min(1.3, 0.94 * playbackRate);
-    utterance.pitch = 1.02;
-    window.speechSynthesis.speak(utterance);
-  }, [activeSegment, isPlaying, voiceEnabled, playbackRate, settings, listings.length]);
+  }, [
+    isPlaying,
+    voiceEnabled,
+    formatMode,
+    activeSegment,
+    activeShort,
+    shortClipKey,
+    manifest,
+    playbackRate,
+    settings,
+    listings.length,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (realAudioRef.current) realAudioRef.current.pause();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const uploadKit = useMemo(
     () => buildPublishingUploadKit(listings, settings, fps),
     [listings, settings, fps],
   );
-
   const capcutPkg = useMemo(
     () => buildCapCutScriptPackage(listings, settings),
     [listings, settings],
   );
 
-  const downloadCapCutScript = () => {
-    const blob = new Blob([`${capcutPkg.chunkedPlainText}\n`], {
-      type: 'text/plain;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'capcut_script_chunks.txt';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+  const handleGenerateVoiceover = async () => {
+    setIsGeneratingAudio(true);
+    setAudioStatusMsg('Generating pure Gemini TTS voiceover clips (cached for resume)…');
+    try {
+      const res = await fetch('/api/audio/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        manifest?: AudioManifestState;
+      };
+      if (!res.ok) {
+        setAudioStatusMsg(body.error || 'Pure Gemini TTS voiceover requires GEMINI_API_KEY.');
+        return;
+      }
+      if (body.manifest) {
+        setManifest(body.manifest);
+        const total = Object.keys(body.manifest.clips ?? {}).length;
+        const fresh = body.manifest.geminiCount ?? 0;
+        const cached = Math.max(0, total - fresh);
+        setAudioStatusMsg(
+          `Synced ${total} pure Gemini voiceover clips (${fresh} newly generated, ${cached} from cache).`,
+        );
+      }
+    } catch (err) {
+      setAudioStatusMsg((err as Error).message);
+    } finally {
+      setIsGeneratingAudio(false);
+    }
+  };
+
+  const copyText = async (key: string, text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((curr) => (curr === key ? null : curr));
+    }, 1800);
   };
 
   const downloadCapCutSrt = () => {
@@ -321,39 +470,29 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const toggleChunkDone = (chunkIndex: number) => {
-    setDoneChunks((prev) => ({ ...prev, [chunkIndex]: !prev[chunkIndex] }));
-  };
-
-  const copyText = async (key: string, text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    window.setTimeout(() => {
-      setCopiedKey((curr) => (curr === key ? null : curr));
-    }, 1800);
-  };
-
   const jumpToSegment = (index: number) => {
     const clamped = Math.max(0, Math.min(segments.length - 1, index));
     setCurrentFrame(segments[clamped].startFrame);
-    lastSpokenSegmentRef.current = '';
+    lastSpokenRef.current = '';
   };
 
   const handleSaveScript = async () => {
-    if (activeSegment.kind !== 'property' || !activeSegment.listing) return;
+    const target = formatMode === 'shorts' ? activeShort : activeSegment.listing;
+    if (!target) return;
     setIsSavingScript(true);
     try {
-      await onUpdateScript(activeSegment.listing.id, draftScript);
+      await onUpdateScript(target.id, draftScript);
     } finally {
       setIsSavingScript(false);
     }
   };
 
   const handleRegenerate = async (mode: 'ai' | 'template') => {
-    if (activeSegment.kind !== 'property' || !activeSegment.listing) return;
+    const target = formatMode === 'shorts' ? activeShort : activeSegment.listing;
+    if (!target) return;
     setIsGenerating(true);
     try {
-      await onGenerateScript(activeSegment.listing.id, mode);
+      await onGenerateScript(target.id, mode);
     } finally {
       setIsGenerating(false);
     }
@@ -368,366 +507,453 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     }
   };
 
-  const unoccupiedCount = listings.filter(
-    (l) => l.occupancyStatus === 'Unoccupied',
-  ).length;
+  const unoccupiedCount = listings.filter((l) => l.occupancyStatus === 'Unoccupied').length;
   const lowestBid =
-    listings.length > 0
-      ? Math.min(...listings.map((l) => l.minimumBidPrice))
-      : 0;
+    listings.length > 0 ? Math.min(...listings.map((l) => l.minimumBidPrice)) : 0;
   const sourcesCount = new Set(listings.map((l) => l.source)).size;
+  const clipCount = Object.keys(manifest?.clips ?? {}).length;
 
-  const zoom = 1 + localProgress * 0.07;
-  const panDirection =
-    activeSegment.kind === 'property' && (activeSegment.propertyIndex ?? 0) % 2 === 0
-      ? 1
-      : -1;
-  const panX = (localProgress - 0.5) * 2.2 * panDirection;
-
-  const showPhoto =
-    previewMode === 'downloaded-photos' &&
-    Boolean(activeSegment.listing?.imageUrl);
-
-  const activeDiscountPct =
-    activeSegment.kind === 'property' &&
-    activeSegment.listing?.estimatedMarketValue &&
-    activeSegment.listing.estimatedMarketValue > activeSegment.listing.minimumBidPrice
-      ? Math.round(
-          ((activeSegment.listing.estimatedMarketValue -
-            activeSegment.listing.minimumBidPrice) /
-            activeSegment.listing.estimatedMarketValue) *
-            100,
-        )
-      : null;
+  const currentTotalLimit = formatMode === 'shorts' ? shortDurationFrames : totalFrames;
+  const editableListing = formatMode === 'shorts' ? activeShort : activeSegment.listing;
 
   return (
     <div className="space-y-6">
-      {/* Studio Stage Grid */}
+      {/* Studio Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-200/75 rounded-lg">
+          <button
+            type="button"
+            onClick={() => {
+              setFormatMode('full');
+              setCurrentFrame(0);
+              setIsPlaying(false);
+              lastSpokenRef.current = '';
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              formatMode === 'full'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Film className="w-3.5 h-3.5" />
+            Full Broadcast (16:9)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormatMode('shorts');
+              setCurrentFrame(0);
+              setIsPlaying(false);
+              lastSpokenRef.current = '';
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              formatMode === 'shorts'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            Shorts ({listings.length} · 9:16)
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleGenerateVoiceover()}
+            disabled={isGeneratingAudio}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            {isGeneratingAudio ? 'Generating Voiceover…' : 'Generate Synced Voiceover'}
+          </button>
+          {clipCount > 0 ? (
+            <span className="text-xs text-slate-600 font-mono tabular-nums">
+              {clipCount} clips synced
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {audioStatusMsg ? (
+        <div className="text-xs text-slate-700 bg-white border border-slate-200 rounded-md px-3.5 py-2">
+          {audioStatusMsg}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* 16:9 Remotion Stage */}
+        {/* Stage Column */}
         <div className="xl:col-span-8 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-800 font-medium">
-              <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              {previewMode === 'safe-cards'
-                ? '720p / 24fps · Animated PH Map & Procedural Audio (Copyright-Safe)'
-                : 'Photo Mode: verify third-party photo rights before monetizing'}
-            </div>
-
-            <div className="flex items-center bg-slate-200/70 p-0.5 rounded-md border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setPreviewMode('safe-cards')}
-                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  previewMode === 'safe-cards'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Safe Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewMode('downloaded-photos')}
-                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  previewMode === 'downloaded-photos'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Property Photos
-              </button>
-            </div>
-          </div>
-
-          <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-slate-950 border border-slate-300 shadow-sm select-none">
-            {activeSegment.kind === 'intro' ? (
-              <div className="w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-slate-50 p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="font-semibold tracking-tight">{settings.brokerageName}</span>
-                  <span className="text-slate-400">Weekly Acquired Assets Briefing</span>
-                </div>
-
-                <div className="max-w-2xl">
-                  <div className="text-xs sm:text-sm font-medium text-emerald-300 mb-2">
-                    Philippine Foreclosed Property Report
-                  </div>
-                  <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-balance">
-                    {listings.length} New Foreclosed Properties Across the Philippines
-                  </h2>
-                  <p className="mt-3 text-xs sm:text-base text-slate-300">
-                    {settings.videoSubtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 border-t border-slate-700/60 pt-4 sm:pt-6">
-                  <div>
-                    <div className="text-[11px] sm:text-xs text-slate-400">Lowest Min Bid</div>
-                    <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums">
-                      {lowestBid > 0 ? formatPhp(lowestBid) : '—'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] sm:text-xs text-slate-400">Unoccupied Ready</div>
-                    <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums text-emerald-300">
-                      {unoccupiedCount} of {listings.length}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] sm:text-xs text-slate-400">Active Sources</div>
-                    <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums">
-                      {sourcesCount} Institutions
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : activeSegment.kind === 'outro' ? (
-              <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-slate-50 p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
-                <div className="text-xs sm:text-sm font-semibold text-emerald-300">
-                  {settings.brokerageName}
-                </div>
-                <div className="max-w-2xl">
-                  <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">
-                    Ready to Represent Buyers on These {listings.length} Foreclosed Assets?
-                  </h2>
-                  <p className="mt-3 text-xs sm:text-base text-slate-300">
-                    Request official bidding forms, title verification checklists, and site
-                    inspection schedules directly through our acquisition desk.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-700/60 pt-4 sm:pt-6">
-                  <div>
-                    <div className="text-[11px] text-slate-400">Accredited Broker Lead</div>
-                    <div className="mt-0.5 text-sm sm:text-lg font-semibold">{settings.agentName}</div>
-                    <div className="text-xs text-slate-300">{settings.agentLicense}</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-400">Direct Bid Desk</div>
-                    <div className="mt-0.5 text-xs sm:text-sm font-mono tabular-nums">
-                      {settings.contactPhone} · {settings.contactEmail}
-                    </div>
-                    <div className="text-xs text-emerald-300 mt-0.5">{settings.ctaUrl}</div>
-                  </div>
-                </div>
-              </div>
-            ) : activeSegment.listing ? (
-              <>
-                {showPhoto ? (
+          {formatMode === 'full' ? (
+            <div
+              className="relative aspect-video w-full rounded-lg overflow-hidden shadow-md select-none"
+              style={{
+                backgroundColor: BROADCAST_THEME.bg,
+                color: BROADCAST_THEME.ink,
+                fontFamily: BROADCAST_THEME.sans,
+              }}
+            >
+              {activeSegment.kind === 'intro' ? (
+                <div className="relative w-full h-full">
                   <img
-                    src={activeSegment.listing.imageUrl}
-                    alt={activeSegment.listing.location.fullAddress}
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover will-change-transform"
+                    src="/assets/editorial/house-lot.jpg"
+                    alt="Architectural residence exterior"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    style={{ transform: `scale(${1 + localProgress * 0.06})` }}
+                  />
+                  <div
+                    className="absolute inset-0"
                     style={{
-                      transform: `scale(${zoom.toFixed(4)}) translateX(${panX.toFixed(2)}%)`,
+                      background:
+                        'linear-gradient(105deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.82) 50%, rgba(11,12,16,0.42) 100%)',
                     }}
                   />
-                ) : (
-                  <div className="absolute inset-0 overflow-hidden bg-slate-950">
-                    <PhilippinesZoomMap
-                      city={activeSegment.listing.location.city}
-                      province={activeSegment.listing.location.province}
-                      region={activeSegment.listing.location.region}
-                      progress={localProgress}
-                      width={1280}
-                      height={720}
-                    />
-                  </div>
-                )}
-
-                <div
-                  className={`absolute inset-0 ${
-                    showPhoto
-                      ? 'bg-gradient-to-b from-slate-950/75 via-slate-950/20 to-slate-950/92'
-                      : 'bg-gradient-to-r from-slate-950/75 via-slate-950/32 to-slate-950/68'
-                  }`}
-                />
-
-                <div className="relative h-full p-5 sm:p-7 flex flex-col justify-between text-white">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="relative h-full p-7 sm:p-11 flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-xs sm:text-sm">
                       <span
-                        className={`px-2.5 py-1 text-xs font-semibold rounded ${SOURCE_BADGE_BG[activeSegment.listing.source]}`}
+                        className="font-semibold"
+                        style={{ fontFamily: BROADCAST_THEME.serif }}
                       >
-                        {activeSegment.listing.source}
+                        {settings.brokerageName}
                       </span>
                       <span
-                        className={`px-2.5 py-1 text-xs font-semibold rounded ${
-                          activeSegment.listing.occupancyStatus === 'Unoccupied'
-                            ? 'bg-emerald-100 text-emerald-900'
-                            : activeSegment.listing.occupancyStatus === 'Occupied'
-                              ? 'bg-rose-100 text-rose-900'
-                              : 'bg-amber-100 text-amber-900'
-                        }`}
+                        className="uppercase tracking-[0.14em] text-[11px]"
+                        style={{ color: BROADCAST_THEME.inkMuted }}
                       >
-                        {activeSegment.listing.occupancyStatus === 'Occupied'
-                          ? 'Occupied — Verify Turnover'
-                          : activeSegment.listing.occupancyStatus === 'Unoccupied'
-                            ? 'Unoccupied'
-                            : 'Occupancy Unverified'}
+                        Weekly Briefing
                       </span>
                     </div>
-                    <span className="text-xs font-mono tabular-nums text-slate-200">
-                      {String((activeSegment.propertyIndex ?? 0) + 1).padStart(2, '0')} /{' '}
-                      {String(listings.length).padStart(2, '0')} · {settings.brokerageName}
+
+                    <div className="max-w-xl">
+                      <div
+                        className="text-[10px] sm:text-xs uppercase tracking-[0.2em] font-semibold mb-3"
+                        style={{ color: BROADCAST_THEME.gold }}
+                      >
+                        Weekly Foreclosed Property Briefing
+                      </div>
+                      <h2
+                        className="text-2xl sm:text-4xl lg:text-5xl font-semibold leading-[1.06] tracking-tight"
+                        style={{ fontFamily: BROADCAST_THEME.serif }}
+                      >
+                        {listings.length} Curated Acquired Assets Across the Philippines
+                      </h2>
+                      <div
+                        className="w-24 h-px my-4"
+                        style={{ backgroundColor: BROADCAST_THEME.gold }}
+                      />
+                      <p
+                        className="text-xs sm:text-sm leading-relaxed max-w-md"
+                        style={{ color: BROADCAST_THEME.inkMuted }}
+                      >
+                        Bank and government foreclosed homes, condos, townhouses, and lots with pricing benchmarks and bidding dates.
+                      </p>
+                    </div>
+
+                    <div
+                      className="grid grid-cols-3 gap-6 pt-4 max-w-xl"
+                      style={{ borderTop: `1px solid ${BROADCAST_THEME.border}` }}
+                    >
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                          Starting Bid
+                        </div>
+                        <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums" style={{ color: BROADCAST_THEME.goldBright }}>
+                          {lowestBid > 0 ? formatPhp(lowestBid) : '—'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                          Unoccupied
+                        </div>
+                        <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums">
+                          {unoccupiedCount} of {listings.length}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                          Institutions
+                        </div>
+                        <div className="mt-1 text-sm sm:text-xl font-semibold font-mono tabular-nums">
+                          {sourcesCount} Sources
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : activeSegment.kind === 'top-deals' ? (
+                <div className="h-full p-6 sm:p-9 flex flex-col justify-between">
+                  <div
+                    className="flex items-baseline justify-between pb-3"
+                    style={{ borderBottom: `1px solid ${BROADCAST_THEME.border}` }}
+                  >
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.18em] font-semibold" style={{ color: BROADCAST_THEME.gold }}>
+                        Standout Opportunities
+                      </div>
+                      <h2 className="text-xl sm:text-3xl font-semibold mt-1" style={{ fontFamily: BROADCAST_THEME.serif }}>
+                        Top Three Deals This Week
+                      </h2>
+                    </div>
+                    <span className="text-xs" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                      {settings.brokerageName}
                     </span>
                   </div>
-
-                  {!showPhoto ? (
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center my-auto py-2">
-                      <div className="md:col-span-7 space-y-2">
-                        <div className="text-xs font-medium text-emerald-300">
-                          {activeSegment.listing.propertyType} ·{' '}
-                          {activeSegment.listing.location.region ?? 'Philippines'}
-                        </div>
-                        <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
-                          {activeSegment.listing.location.city},{' '}
-                          {activeSegment.listing.location.province}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-                          {activeSegment.listing.location.fullAddress}
-                        </p>
-                        <div className="text-[11px] font-mono text-slate-400 pt-1">
-                          Ref: {activeSegment.listing.propertyCode ?? activeSegment.listing.id} · 720p Animated PH Map
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-5 bg-slate-950/85 border border-slate-500/30 rounded-lg p-4 sm:p-5 space-y-3">
-                        <div>
-                          <div className="text-[11px] text-slate-400">Minimum Bid Price</div>
-                          <div className="text-xl sm:text-3xl font-bold font-mono tabular-nums text-emerald-300">
-                            {formatPhp(activeSegment.listing.minimumBidPrice)}
+                  <div className="grid grid-cols-3 gap-4 sm:gap-5 flex-1 mt-5">
+                    {topDeals.map((deal, idx) => {
+                      const disc = getDiscountPercent(deal);
+                      const src = SOURCE_META[deal.source];
+                      return (
+                        <div
+                          key={deal.id}
+                          className="flex flex-col overflow-hidden"
+                          style={{
+                            border: `1px solid ${BROADCAST_THEME.border}`,
+                            backgroundColor: BROADCAST_THEME.bgElevated,
+                          }}
+                        >
+                          <div className="relative h-24 sm:h-32 overflow-hidden">
+                            <img
+                              src={`/${getEditorialImageForProperty(deal.propertyType)}`}
+                              alt={deal.location.city}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/25 to-black/65" />
+                            <span
+                              className="absolute top-2.5 left-3 text-sm sm:text-base font-semibold"
+                              style={{ fontFamily: BROADCAST_THEME.serif, color: BROADCAST_THEME.goldBright }}
+                            >
+                              0{idx + 1}
+                            </span>
                           </div>
-                        </div>
-
-                        {activeDiscountPct !== null &&
-                        activeSegment.listing.estimatedMarketValue ? (
-                          <div>
-                            <div className="flex items-center justify-between text-[11px] text-slate-300 mb-1">
-                              <span>
-                                Est. Market {formatPhp(activeSegment.listing.estimatedMarketValue)}
-                              </span>
-                              <span className="font-semibold text-emerald-300">
-                                -{activeDiscountPct}%
-                              </span>
+                          <div className="p-3 sm:p-4 flex flex-col justify-between flex-1">
+                            <div>
+                              <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: src.color }}>
+                                {src.shortLabel}
+                              </div>
+                              <div className="text-sm sm:text-lg font-semibold mt-0.5 truncate" style={{ fontFamily: BROADCAST_THEME.serif }}>
+                                {deal.location.city}
+                              </div>
+                              <div className="text-[11px] truncate" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                                {deal.location.province}
+                              </div>
                             </div>
-                            <div className="h-2 bg-slate-700/70 rounded overflow-hidden">
-                              <div
-                                className="h-full bg-emerald-500 transition-all duration-300"
-                                style={{
-                                  width: `${Math.round(
-                                    (activeSegment.listing.minimumBidPrice /
-                                      activeSegment.listing.estimatedMarketValue) *
-                                      100,
-                                  )}%`,
-                                }}
-                              />
+                            <div
+                              className="pt-2.5 mt-2.5 flex items-baseline justify-between gap-2"
+                              style={{ borderTop: `1px solid ${BROADCAST_THEME.border}` }}
+                            >
+                              <span className="font-mono tabular-nums text-xs sm:text-sm font-semibold" style={{ color: BROADCAST_THEME.goldBright }}>
+                                {formatPhp(deal.minimumBidPrice)}
+                              </span>
+                              {disc ? (
+                                <span className="font-mono text-[10px] sm:text-xs" style={{ color: BROADCAST_THEME.sage }}>
+                                  −{disc}%
+                                </span>
+                              ) : null}
                             </div>
                           </div>
-                        ) : null}
-
-                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700 text-xs font-mono tabular-nums">
-                          <div>
-                            <span className="text-[10px] font-sans text-slate-400 block">
-                              Lot / Floor
-                            </span>
-                            {activeSegment.listing.lotAreaSqm
-                              ? `${activeSegment.listing.lotAreaSqm}m²`
-                              : '—'}{' '}
-                            /{' '}
-                            {activeSegment.listing.floorAreaSqm
-                              ? `${activeSegment.listing.floorAreaSqm}m²`
-                              : '—'}
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-sans text-slate-400 block">
-                              Price / sqm
-                            </span>
-                            <span className="text-amber-300">
-                              {getPricePerSqm(activeSegment.listing)
-                                ? formatPhp(getPricePerSqm(activeSegment.listing)!)
-                                : 'Verify'}
-                            </span>
-                          </div>
                         </div>
-
-                        <div className="text-xs font-medium text-amber-300">
-                          Bid Deadline: {activeSegment.listing.biddingDeadline ?? 'Confirm cutoff'}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-auto space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div className="min-w-0">
-                          <div className="text-xs text-slate-200">
-                            {activeSegment.listing.propertyType} ·{' '}
-                            {activeSegment.listing.location.region ?? 'Philippines'}
-                          </div>
-                          <h2 className="text-xl sm:text-3xl font-bold tracking-tight leading-tight">
-                            {activeSegment.listing.location.city},{' '}
-                            {activeSegment.listing.location.province}
-                          </h2>
-                          <p className="text-xs sm:text-sm text-slate-200/90 mt-1 line-clamp-1">
-                            {activeSegment.listing.location.fullAddress}
-                          </p>
-                        </div>
-
-                        <div className="bg-slate-950/85 border border-slate-400/25 rounded-md px-4 py-3 sm:min-w-[235px] shrink-0">
-                          <div className="text-[11px] text-slate-400">Minimum Bid Price</div>
-                          <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-emerald-300">
-                            {formatPhp(activeSegment.listing.minimumBidPrice)}
-                          </div>
-                          <div className="mt-1 flex items-center gap-2 text-[11px] font-mono tabular-nums text-slate-200">
-                            <span>
-                              {activeSegment.listing.lotAreaSqm
-                                ? `Lot ${activeSegment.listing.lotAreaSqm}sqm`
-                                : 'Lot N/A'}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>
-                              {activeSegment.listing.floorAreaSqm
-                                ? `Flr ${activeSegment.listing.floorAreaSqm}sqm`
-                                : 'Flr N/A'}
-                            </span>
-                          </div>
-                          <div className="mt-1.5 pt-1.5 border-t border-slate-700 flex items-center justify-between gap-2 text-[11px] font-medium text-amber-300">
-                            <span className="font-mono tabular-nums">
-                              {getPricePerSqm(activeSegment.listing)
-                                ? `${formatPhp(getPricePerSqm(activeSegment.listing)!)}/sqm`
-                                : 'Verify'}
-                            </span>
-                            <span>
-                              Bid by {activeSegment.listing.biddingDeadline ?? 'Open'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeSegment.listing.narrationScript ? (
-                    <div className="bg-slate-950/78 rounded px-3 py-2 text-xs sm:text-[13px] leading-relaxed text-slate-100 mt-2">
-                      {activeSegment.listing.narrationScript}
-                    </div>
-                  ) : null}
+                      );
+                    })}
+                  </div>
                 </div>
-              </>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-slate-400">
-                <Building2 className="w-10 h-10" />
+              ) : activeSegment.kind === 'chapter' && activeSegment.region ? (
+                <div className="grid grid-cols-12 h-full">
+                  <div className="col-span-7 p-8 sm:p-12 flex flex-col justify-center">
+                    <div className="font-mono text-xs tracking-[0.18em]" style={{ color: BROADCAST_THEME.gold }}>
+                      SECTION 0{activeSegment.chapterNumber}
+                    </div>
+                    <h2 className="text-3xl sm:text-5xl font-semibold mt-3" style={{ fontFamily: BROADCAST_THEME.serif }}>
+                      {activeSegment.region}
+                    </h2>
+                    <div className="w-16 h-px my-5" style={{ backgroundColor: BROADCAST_THEME.gold }} />
+                    <p className="text-xs sm:text-base max-w-sm leading-relaxed" style={{ color: BROADCAST_THEME.inkMuted }}>
+                      {REGION_TAGLINE[activeSegment.region]}
+                    </p>
+                    <div className="mt-5 text-[11px] uppercase tracking-[0.12em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                      {activeSegment.regionCount} Featured Listings
+                    </div>
+                  </div>
+                  <div className="col-span-5" style={{ borderLeft: `1px solid ${BROADCAST_THEME.border}` }}>
+                    <PhilippinesZoomMap
+                      city={REGION_CENTER[activeSegment.region].city}
+                      province={REGION_CENTER[activeSegment.region].province}
+                      region={activeSegment.region}
+                      progress={localProgress}
+                      width={340}
+                      height={480}
+                      zoomStrength={0.55}
+                    />
+                  </div>
+                </div>
+              ) : activeSegment.kind === 'comparison' ? (
+                <div className="h-full p-6 sm:p-9 flex flex-col justify-between">
+                  <div className="pb-3" style={{ borderBottom: `1px solid ${BROADCAST_THEME.border}` }}>
+                    <div className="text-[10px] uppercase tracking-[0.18em] font-semibold" style={{ color: BROADCAST_THEME.gold }}>
+                      Quick Reference
+                    </div>
+                    <h2 className="text-xl sm:text-3xl font-semibold mt-1" style={{ fontFamily: BROADCAST_THEME.serif }}>
+                      Lowest Entry Bids This Week
+                    </h2>
+                  </div>
+                  <div className="flex-1 mt-3 text-xs overflow-hidden">
+                    {lowestEight.map((item, idx) => {
+                      const disc = getDiscountPercent(item);
+                      return (
+                        <div
+                          key={item.id}
+                          className="grid grid-cols-12 py-1.5 sm:py-2 items-center"
+                          style={{ borderBottom: '1px solid rgba(232,222,200,0.08)' }}
+                        >
+                          <span className="col-span-1 font-mono" style={{ color: BROADCAST_THEME.gold }}>
+                            0{idx + 1}
+                          </span>
+                          <span className="col-span-5 truncate">
+                            {item.location.city},{' '}
+                            <span style={{ color: BROADCAST_THEME.inkSubtle }}>{item.location.province}</span>
+                          </span>
+                          <span className="col-span-2 text-[11px]" style={{ color: SOURCE_META[item.source].color }}>
+                            {SOURCE_META[item.source].shortLabel}
+                          </span>
+                          <span className="col-span-3 font-mono tabular-nums text-right" style={{ color: BROADCAST_THEME.goldBright }}>
+                            {formatPhp(item.minimumBidPrice)}
+                          </span>
+                          <span className="col-span-1 font-mono text-right text-[11px]" style={{ color: BROADCAST_THEME.sage }}>
+                            {disc ? `−${disc}%` : '—'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : activeSegment.kind === 'outro' ? (
+                <div className="relative w-full h-full">
+                  <img
+                    src="/assets/editorial/commercial.jpg"
+                    alt="Brokerage acquisition desk"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    style={{ transform: `scale(${1 + localProgress * 0.05})` }}
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(120deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.84) 55%, rgba(11,12,16,0.68) 100%)',
+                    }}
+                  />
+                  <div className="relative h-full p-8 sm:p-12 flex flex-col justify-between">
+                    <div
+                      className="text-lg font-semibold"
+                      style={{ fontFamily: BROADCAST_THEME.serif, color: BROADCAST_THEME.goldBright }}
+                    >
+                      {settings.brokerageName}
+                    </div>
+                    <div className="max-w-xl">
+                      <div className="text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style={{ color: BROADCAST_THEME.gold }}>
+                        Acquisition &amp; Bidding Desk
+                      </div>
+                      <h2 className="text-2xl sm:text-4xl font-semibold leading-tight" style={{ fontFamily: BROADCAST_THEME.serif }}>
+                        Inquire on Any of These {listings.length} Foreclosed Properties
+                      </h2>
+                      <p className="mt-3 text-xs sm:text-sm leading-relaxed" style={{ color: BROADCAST_THEME.inkMuted }}>
+                        Message our desk for official bidding forms, title verification guidance, and scheduled site inspections.
+                      </p>
+                    </div>
+                    <div
+                      className="grid grid-cols-2 gap-6 pt-5 max-w-xl"
+                      style={{ borderTop: `1px solid ${BROADCAST_THEME.border}` }}
+                    >
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                          Accredited Broker
+                        </div>
+                        <div className="mt-1 text-sm sm:text-base font-semibold">{settings.agentName}</div>
+                        <div className="text-xs" style={{ color: BROADCAST_THEME.inkMuted }}>{settings.agentLicense}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                          Direct Contact
+                        </div>
+                        <div className="mt-1 text-xs sm:text-sm font-mono">{settings.contactPhone}</div>
+                        <div className="text-xs" style={{ color: BROADCAST_THEME.goldBright }}>{settings.ctaUrl}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : activeSegment.listing ? (
+                <PropertyFullPreview
+                  property={activeSegment.listing}
+                  allListings={listings}
+                  previousListing={activeSegment.previousListing}
+                  index={activeSegment.propertyIndex ?? 0}
+                  total={listings.length}
+                  brokerageName={settings.brokerageName}
+                  progress={localProgress}
+                />
+              ) : null}
+
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10">
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${localProgress * 100}%`,
+                    backgroundColor: BROADCAST_THEME.gold,
+                  }}
+                />
               </div>
-            )}
-
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/15">
-              <div
-                className="h-full bg-emerald-500"
-                style={{ width: `${localProgress * 100}%` }}
-              />
             </div>
-          </div>
+          ) : activeShort ? (
+            /* 9:16 Vertical Shorts Preview Stage */
+            <div className="flex flex-col items-center gap-3 py-2">
+              <div
+                className="relative w-full max-w-[340px] aspect-[9/16] rounded-xl overflow-hidden shadow-lg select-none"
+                style={{
+                  backgroundColor: BROADCAST_THEME.bg,
+                  color: BROADCAST_THEME.ink,
+                  fontFamily: BROADCAST_THEME.sans,
+                }}
+              >
+                <ShortPreview
+                  listing={activeShort}
+                  allListings={listings}
+                  index={safeShortIdx}
+                  total={listings.length}
+                  settings={settings}
+                  progress={shortProgress}
+                />
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShortIndex((i) => Math.max(0, i - 1));
+                    setCurrentFrame(0);
+                    lastSpokenRef.current = '';
+                  }}
+                  disabled={safeShortIdx === 0}
+                  className="px-2.5 py-1 border border-slate-200 bg-white rounded hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  Prev Short
+                </button>
+                <span className="font-mono tabular-nums">
+                  Short {String(safeShortIdx + 1).padStart(2, '0')} / {String(listings.length).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShortIndex((i) => Math.min(listings.length - 1, i + 1));
+                    setCurrentFrame(0);
+                    lastSpokenRef.current = '';
+                  }}
+                  disabled={safeShortIdx >= listings.length - 1}
+                  className="px-2.5 py-1 border border-slate-200 bg-white rounded hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  Next Short
+                </button>
+              </div>
+            </div>
+          ) : null}
 
-          {/* Transport Bar & Scrubber */}
+          {/* Transport Bar */}
           <div className="border border-slate-200 bg-white rounded-lg p-4 space-y-3">
             <div className="flex items-center gap-3">
               <span className="text-xs font-mono tabular-nums text-slate-700 w-12">
@@ -737,16 +963,16 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 type="range"
                 aria-label="Video timeline scrubber"
                 min={0}
-                max={Math.max(1, totalFrames - 1)}
+                max={Math.max(1, currentTotalLimit - 1)}
                 value={Math.floor(currentFrame)}
                 onChange={(e) => {
                   setCurrentFrame(Number(e.target.value));
-                  lastSpokenSegmentRef.current = '';
+                  lastSpokenRef.current = '';
                 }}
-                className="flex-1 accent-emerald-700 cursor-pointer h-1.5"
+                className="flex-1 accent-slate-900 cursor-pointer h-1.5"
               />
               <span className="text-xs font-mono tabular-nums text-slate-500 w-12 text-right">
-                {formatFramesToTimecode(totalFrames, fps)}
+                {formatFramesToTimecode(currentTotalLimit, fps)}
               </span>
             </div>
 
@@ -754,27 +980,39 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => jumpToSegment(activeSegmentIndex - 1)}
-                  disabled={activeSegmentIndex <= 0}
+                  onClick={() =>
+                    formatMode === 'shorts'
+                      ? (setShortIndex((i) => Math.max(0, i - 1)), setCurrentFrame(0))
+                      : jumpToSegment(activeSegmentIndex - 1)
+                  }
+                  disabled={formatMode === 'shorts' ? safeShortIdx <= 0 : activeSegmentIndex <= 0}
                   className="p-2 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  aria-label="Previous slide"
+                  aria-label="Previous"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium rounded-md transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition-colors cursor-pointer"
                 >
                   {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   {isPlaying ? 'Pause' : 'Play'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => jumpToSegment(activeSegmentIndex + 1)}
-                  disabled={activeSegmentIndex >= segments.length - 1}
+                  onClick={() =>
+                    formatMode === 'shorts'
+                      ? (setShortIndex((i) => Math.min(listings.length - 1, i + 1)), setCurrentFrame(0))
+                      : jumpToSegment(activeSegmentIndex + 1)
+                  }
+                  disabled={
+                    formatMode === 'shorts'
+                      ? safeShortIdx >= listings.length - 1
+                      : activeSegmentIndex >= segments.length - 1
+                  }
                   className="p-2 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  aria-label="Next slide"
+                  aria-label="Next"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -783,10 +1021,10 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   onClick={() => {
                     setCurrentFrame(0);
                     setIsPlaying(false);
-                    lastSpokenSegmentRef.current = '';
+                    lastSpokenRef.current = '';
                   }}
                   className="p-2 border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-                  aria-label="Restart preview"
+                  aria-label="Restart"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -815,124 +1053,26 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   onClick={() => setVoiceEnabled((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     voiceEnabled
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      ? 'bg-slate-900 border-slate-900 text-white'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  {voiceEnabled ? (
-                    <Volume2 className="w-3.5 h-3.5" />
-                  ) : (
-                    <VolumeX className="w-3.5 h-3.5" />
-                  )}
-                  {voiceEnabled ? 'Voice Preview On' : 'Voice Preview Off'}
+                  {voiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  {voiceEnabled ? 'Audio On' : 'Audio Off'}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* CapCut Human-Voice Script Export (<500 chars per chunk for CapCut TTS) */}
-          <div className="border border-emerald-200 bg-emerald-50/40 rounded-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  CapCut Voiceover Script ({capcutPkg.chunks.length} Chunks · All &lt;500 chars)
-                </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Intro + {listings.length} listings + Outro (<span className="font-mono tabular-nums">{capcutPkg.totalWords}</span> words · ~
-                  <span className="font-mono tabular-nums">{capcutPkg.estimatedMinutes}</span> mins). Download the <span className="font-mono text-emerald-900">.srt</span> file and click <strong>Import file</strong> in CapCut to auto-split every &lt;500 char block.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={downloadCapCutSrt}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded-md transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download .srt (CapCut)
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadCapCutScript}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  .txt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void copyText('capcut-all', capcutPkg.chunkedPlainText)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
-                >
-                  {copiedKey === 'capcut-all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedKey === 'capcut-all' ? 'Copied All' : 'Copy All'}
-                </button>
-              </div>
-            </div>
-
-            <div className="max-h-72 overflow-y-auto space-y-2.5 pr-1">
-              {capcutPkg.chunks.map((chunk) => {
-                const copyId = `chunk-${chunk.index}`;
-                const isDone = Boolean(doneChunks[chunk.index]);
-                return (
-                  <div
-                    key={copyId}
-                    className={`rounded-md border p-3 transition-colors text-xs space-y-1.5 ${
-                      isDone
-                        ? 'bg-emerald-100/60 border-emerald-300'
-                        : 'bg-white border-slate-200'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={isDone}
-                            onChange={() => toggleChunkDone(chunk.index)}
-                            className="accent-emerald-700"
-                          />
-                          <span className="font-semibold text-slate-900 font-mono tabular-nums">
-                            Chunk {String(chunk.index).padStart(2, '0')}/{String(chunk.total).padStart(2, '0')}
-                          </span>
-                        </label>
-                        <span className="text-[11px] font-mono tabular-nums text-emerald-800 shrink-0">
-                          {chunk.charCount}/500 chars
-                        </span>
-                        <span className="text-[11px] text-slate-500 truncate">
-                          {chunk.label}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void copyText(copyId, chunk.text);
-                          setDoneChunks((prev) => ({ ...prev, [chunk.index]: true }));
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors shrink-0 cursor-pointer"
-                      >
-                        {copiedKey === copyId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        {copiedKey === copyId ? 'Copied' : 'Copy'}
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">
-                      {chunk.text}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Manual YouTube & Facebook Upload Kit */}
+          {/* Publishing Kit */}
           <div className="border border-slate-200 bg-white rounded-lg p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
-                  YouTube & Facebook Publishing Kit
+                  YouTube &amp; Facebook Publishing Kit
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Hook title (&lt;100 chars), SEO description ({uploadKit.chapterCount} chapters), hashtags &amp; keywords (&lt;500 chars), plus 2 copyright-safe thumbnail prompts.
+                  Titles, description with {uploadKit.chapterCount} chapters, hashtags, and thumbnail prompts.
                 </p>
               </div>
               <button
@@ -950,69 +1090,31 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
               </button>
             </div>
 
-            {/* Primary Hook Title + Alternates */}
-            <div className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2.5 text-xs">
+            <div className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-800">Best Hook Title</span>
-                  <span className="font-mono tabular-nums text-[11px] text-emerald-800">
-                    {uploadKit.hookTitle.length} / 100 chars
-                  </span>
-                </div>
+                <span className="font-semibold text-slate-800">
+                  Best Hook Title ({uploadKit.hookTitle.length}/100)
+                </span>
                 <button
                   type="button"
                   onClick={() => void copyText('title', uploadKit.hookTitle)}
-                  className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-700 font-medium cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium cursor-pointer"
                 >
                   {copiedKey === 'title' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === 'title' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <p className="text-sm font-semibold text-slate-900 leading-snug">
-                {uploadKit.hookTitle}
-              </p>
-
-              <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                <div className="text-[11px] text-slate-500 font-medium">Alternate Hooks</div>
-                {uploadKit.alternateTitles.map((alt, idx) => (
-                  <div
-                    key={alt}
-                    className="flex items-center justify-between gap-3 text-[11px] text-slate-700"
-                  >
-                    <span className="min-w-0 truncate">
-                      {alt}{' '}
-                      <span className="font-mono tabular-nums text-slate-400">
-                        ({alt.length}/100)
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void copyText(`alt-${idx}`, alt)}
-                      className="text-emerald-800 hover:underline shrink-0 cursor-pointer"
-                    >
-                      {copiedKey === `alt-${idx}` ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <p className="text-sm font-semibold text-slate-900">{uploadKit.hookTitle}</p>
             </div>
 
-            {/* Keywords & Hashtags (<500 chars) + Facebook Caption */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-semibold text-slate-800 truncate">
-                      Hashtags & Keywords
-                    </span>
-                    <span className="font-mono tabular-nums text-[11px] text-emerald-800 shrink-0">
-                      {uploadKit.hashtagsAndKeywords.length}/500
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-800">Hashtags &amp; Keywords</span>
                   <button
                     type="button"
                     onClick={() => void copyText('tags', uploadKit.hashtagsAndKeywords)}
-                    className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-700 font-medium cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium cursor-pointer"
                   >
                     {copiedKey === 'tags' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedKey === 'tags' ? 'Copied' : 'Copy'}
@@ -1022,14 +1124,13 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   {uploadKit.hashtagsAndKeywords}
                 </p>
               </div>
-
               <div className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-800">Facebook Caption</span>
                   <button
                     type="button"
                     onClick={() => void copyText('fb', uploadKit.facebookCaption)}
-                    className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-700 font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium cursor-pointer"
                   >
                     {copiedKey === 'fb' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedKey === 'fb' ? 'Copied' : 'Copy'}
@@ -1041,92 +1142,127 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
               </div>
             </div>
 
-            {/* SEO Description & Chapters */}
             <div className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-800">
-                  SEO-Ready Description &amp; Timestamped Chapters
-                </span>
+                <span className="font-semibold text-slate-800">SEO Description &amp; Chapters</span>
                 <button
                   type="button"
                   onClick={() => void copyText('desc', uploadKit.seoDescription)}
-                  className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-700 font-medium cursor-pointer"
+                  className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium cursor-pointer"
                 >
                   {copiedKey === 'desc' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === 'desc' ? 'Copied' : 'Copy All'}
                 </button>
               </div>
-              <pre className="text-[11px] font-mono text-slate-700 whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
+              <pre className="text-[11px] font-mono text-slate-700 whitespace-pre-wrap max-h-36 overflow-y-auto leading-relaxed">
                 {uploadKit.seoDescription}
               </pre>
             </div>
+          </div>
 
-            {/* 2 Catchy Thumbnail Image Prompts */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              {uploadKit.thumbnailPrompts.map((prompt, idx) => (
-                <div
-                  key={`thumb-${idx}`}
-                  className="border border-slate-200 rounded-md p-3.5 bg-slate-50 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-800">
-                      Thumbnail Prompt {idx + 1} (16:9)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void copyText(`thumb-${idx}`, prompt)}
-                      className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-700 font-medium cursor-pointer shrink-0"
-                    >
-                      {copiedKey === `thumb-${idx}` ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                      {copiedKey === `thumb-${idx}` ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-700 leading-relaxed">
-                    {prompt}
-                  </p>
+          {/* Optional Manual CapCut Script Backup (collapsed by default) */}
+          <div className="border border-slate-200 bg-white rounded-lg overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCapCutBackup((s) => !s)}
+              className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer"
+            >
+              <span className="text-xs font-semibold text-slate-800">
+                Optional Manual Script Export (.srt / .txt)
+              </span>
+              <span className="text-xs text-slate-500">
+                {showCapCutBackup ? 'Hide' : 'Show'}
+              </span>
+            </button>
+            {showCapCutBackup ? (
+              <div className="px-5 pb-5 pt-2 border-t border-slate-100 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={downloadCapCutSrt}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-md cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download .srt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void copyText('capcut-all', capcutPkg.chunkedPlainText)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-md cursor-pointer"
+                  >
+                    {copiedKey === 'capcut-all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedKey === 'capcut-all' ? 'Copied All' : 'Copy All Chunks'}
+                  </button>
                 </div>
-              ))}
-            </div>
+                <div className="max-h-56 overflow-y-auto space-y-2">
+                  {capcutPkg.chunks.map((chunk) => {
+                    const isDone = Boolean(doneChunks[chunk.index]);
+                    return (
+                      <div
+                        key={chunk.index}
+                        className={`p-2.5 border rounded text-xs ${isDone ? 'bg-slate-100 border-slate-300' : 'bg-slate-50 border-slate-200'}`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isDone}
+                              onChange={() => setDoneChunks((p) => ({ ...p, [chunk.index]: !p[chunk.index] }))}
+                            />
+                            <span className="font-mono font-semibold">
+                              Chunk {String(chunk.index).padStart(2, '0')}
+                            </span>
+                            <span className="text-slate-500">{chunk.charCount}/500 chars</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void copyText(`c-${chunk.index}`, chunk.text)}
+                            className="text-slate-700 hover:underline cursor-pointer"
+                          >
+                            {copiedKey === `c-${chunk.index}` ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-2">{chunk.text}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {/* Right Side Panel: Script Editor & Slide Sequence */}
+        {/* Right Side Panel: Script Editor & Sequence */}
         <div className="xl:col-span-4 space-y-5">
           <div className="border border-slate-200 bg-white rounded-lg p-5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900">
-                Active Slide Narration
+                Active Narration
               </h3>
               <span className="text-xs font-mono tabular-nums text-slate-500">
-                {activeSegment.durationFrames} frames ·{' '}
-                {(activeSegment.durationFrames / fps).toFixed(1)}s
+                {((formatMode === 'shorts' ? shortDurationFrames : activeSegment.durationFrames) / fps).toFixed(1)}s
               </span>
             </div>
 
-            {activeSegment.kind === 'property' && activeSegment.listing ? (
+            {editableListing ? (
               <div className="mt-3 space-y-3">
                 <div className="text-xs text-slate-600">
-                  {activeSegment.listing.source} · {activeSegment.listing.location.city},{' '}
-                  {activeSegment.listing.location.province}
+                  {editableListing.source} · {editableListing.location.city},{' '}
+                  {editableListing.location.province}
                 </div>
                 <textarea
                   value={draftScript}
                   onChange={(e) => setDraftScript(e.target.value)}
                   rows={6}
-                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700/25 focus:border-emerald-700"
-                  placeholder="Enter spoken voiceover script (45–55 words recommended)…"
+                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                  placeholder="Spoken narration script (45–55 words recommended)…"
                 />
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="font-mono tabular-nums">
                     {draftScript.trim().split(/\s+/).filter(Boolean).length} words
                   </span>
-                  <span>Target: 45–55 words</span>
+                  <span>Reused in both 16:9 &amp; Short</span>
                 </div>
-
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
@@ -1139,27 +1275,22 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleRegenerate(geminiConfigured ? 'ai' : 'template')
-                    }
+                    onClick={() => handleRegenerate(geminiConfigured ? 'ai' : 'template')}
                     disabled={isGenerating}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     {isGenerating
                       ? 'Generating…'
                       : geminiConfigured
-                        ? 'Rewrite with Gemini'
-                        : 'Apply Free Template'}
+                        ? 'Rewrite Script'
+                        : 'Apply Template'}
                   </button>
                 </div>
               </div>
             ) : (
               <p className="mt-3 text-xs text-slate-500 leading-relaxed">
-                This {activeSegment.kind === 'intro' ? 'Intro' : 'Outro'} slide pulls
-                your brokerage name, broker license, and contact desk directly from{' '}
-                <span className="font-medium text-slate-700">Settings</span>. Step to
-                any property slide below to edit its voiceover narration.
+                Select any property listing below to edit its narration. Changes automatically sync between the full weekly video and its vertical Short.
               </p>
             )}
           </div>
@@ -1167,49 +1298,397 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
           <div className="border border-slate-200 bg-white rounded-lg overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900">
-                Composition Sequence
+                {formatMode === 'shorts' ? 'All 30 Shorts' : 'Broadcast Sequence'}
               </h3>
               <span className="text-xs font-mono tabular-nums text-slate-500">
-                {segments.length} slides
+                {formatMode === 'shorts' ? `${listings.length} clips` : `${segments.length} slides`}
               </span>
             </div>
-            <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
-              {segments.map((seg, idx) => {
-                const isActive = idx === activeSegmentIndex;
-                return (
-                  <button
-                    key={`${seg.kind}-${seg.listing?.id ?? idx}`}
-                    type="button"
-                    onClick={() => jumpToSegment(idx)}
-                    className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-emerald-50 text-emerald-950'
-                        : 'hover:bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium truncate">
-                        {seg.kind === 'intro'
-                          ? 'Intro — Weekly Summary'
-                          : seg.kind === 'outro'
-                            ? 'Outro — Brokerage CTA'
-                            : `${String((seg.propertyIndex ?? 0) + 1).padStart(2, '0')}. ${seg.listing?.location.city}, ${seg.listing?.location.province}`}
+            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100">
+              {formatMode === 'shorts'
+                ? listings.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setShortIndex(idx);
+                        setCurrentFrame(0);
+                        lastSpokenRef.current = '';
+                      }}
+                      className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                        idx === safeShortIdx ? 'bg-slate-100 text-slate-950' : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium truncate">
+                          {String(idx + 1).padStart(2, '0')}. {item.location.city}, {item.location.province}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {item.source} · {formatPhp(item.minimumBidPrice)}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        {seg.kind === 'property' && seg.listing
-                          ? `${seg.listing.source} · ${formatPhp(seg.listing.minimumBidPrice)} · ${seg.listing.occupancyStatus}`
-                          : 'Brokerage branding slide'}
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
-                      {formatFramesToTimecode(seg.startFrame, fps)}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[11px] font-mono text-slate-500 shrink-0">9:16</span>
+                    </button>
+                  ))
+                : segments.map((seg, idx) => {
+                    const isActive = idx === activeSegmentIndex;
+                    return (
+                      <button
+                        key={`${seg.kind}-${seg.listing?.id ?? seg.region ?? idx}`}
+                        type="button"
+                        onClick={() => jumpToSegment(idx)}
+                        className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                          isActive ? 'bg-slate-100 text-slate-950' : 'hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium truncate">
+                            {seg.kind === 'intro'
+                              ? 'Intro — Cover Briefing'
+                              : seg.kind === 'top-deals'
+                                ? 'Top Three Deals'
+                                : seg.kind === 'chapter'
+                                  ? `Section 0${seg.chapterNumber} — ${seg.region}`
+                                  : seg.kind === 'comparison'
+                                    ? 'Lowest Entry Bids Table'
+                                    : seg.kind === 'outro'
+                                      ? 'Outro — Acquisition Desk'
+                                      : `${String((seg.propertyIndex ?? 0) + 1).padStart(2, '0')}. ${seg.listing?.location.city}, ${seg.listing?.location.province}`}
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {seg.kind === 'property' && seg.listing
+                              ? `${seg.listing.source} · ${formatPhp(seg.listing.minimumBidPrice)}`
+                              : seg.kind === 'chapter'
+                                ? `${seg.regionCount} listings`
+                                : 'Editorial section'}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
+                          {formatFramesToTimecode(seg.startFrame, fps)}
+                        </span>
+                      </button>
+                    );
+                  })}
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+};
+
+const PropertyFullPreview: React.FC<{
+  property: PropertyListing;
+  allListings: PropertyListing[];
+  previousListing?: PropertyListing;
+  index: number;
+  total: number;
+  brokerageName: string;
+  progress: number;
+}> = ({ property, allListings, previousListing, index, total, brokerageName, progress }) => {
+  const pricePerSqm = getPricePerSqm(property);
+  const monthlyEst = estimateMonthlyAmortization(property.minimumBidPrice);
+  const discountPct = getDiscountPercent(property);
+  const sourceMeta = SOURCE_META[property.source];
+  const occupancy = getOccupancyLabel(property.occupancyStatus);
+  const highlight = getSmartHighlight(property, allListings);
+  const caption = getActiveCaption(property.narrationScript, progress, 76);
+
+  return (
+    <div className="grid grid-cols-12 h-full">
+      <div className="col-span-7 relative overflow-hidden">
+        <img
+          src={`/${getEditorialImageForProperty(property.propertyType)}`}
+          alt={property.propertyType}
+          className="w-full h-full object-cover"
+          style={{ transform: `scale(${(1 + progress * 0.065).toFixed(4)})` }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(13,15,19,0.2) 0%, rgba(13,15,19,0.06) 72%, rgba(13,15,19,0.92) 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(13,15,19,0.5) 0%, rgba(13,15,19,0) 30%, rgba(13,15,19,0.88) 100%)',
+          }}
+        />
+        <div className="absolute top-4 left-5 flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.1em]">
+          <span className="font-mono" style={{ color: BROADCAST_THEME.goldBright }}>
+            {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
+          <span className="opacity-40">·</span>
+          <span>{brokerageName}</span>
+        </div>
+
+        <div
+          className="absolute bottom-11 left-5 w-24 h-28 sm:w-28 sm:h-36 overflow-hidden"
+          style={{
+            border: `1px solid ${BROADCAST_THEME.borderGold}`,
+            backgroundColor: 'rgba(13,15,19,0.9)',
+          }}
+        >
+          <PhilippinesZoomMap
+            city={property.location.city}
+            province={property.location.province}
+            region={property.location.region}
+            previousCity={previousListing?.location.city}
+            previousProvince={previousListing?.location.province}
+            previousRegion={previousListing?.location.region}
+            progress={progress}
+            width={220}
+            height={270}
+            zoomStrength={0.75}
+          />
+        </div>
+
+        {caption ? (
+          <div className="absolute left-5 right-5 bottom-3 text-[11px] sm:text-xs leading-snug text-stone-100 drop-shadow">
+            {caption}
+          </div>
+        ) : null}
+      </div>
+
+      <div
+        className="col-span-5 p-5 sm:p-7 flex flex-col justify-between"
+        style={{
+          backgroundColor: BROADCAST_THEME.bgElevated,
+          borderLeft: `1px solid ${BROADCAST_THEME.border}`,
+        }}
+      >
+        <div>
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em] font-semibold flex-wrap">
+            <span style={{ color: sourceMeta.color }}>{sourceMeta.label}</span>
+            <span style={{ color: BROADCAST_THEME.inkSubtle }}>·</span>
+            <span style={{ color: occupancy.color }}>{occupancy.label}</span>
+          </div>
+          <h3
+            className="text-xl sm:text-3xl font-semibold mt-2.5 leading-tight"
+            style={{ fontFamily: BROADCAST_THEME.serif }}
+          >
+            {property.location.city}
+          </h3>
+          <div className="text-xs sm:text-sm font-medium mt-0.5" style={{ color: BROADCAST_THEME.goldBright }}>
+            {property.location.province}
+          </div>
+          <div className="text-[11px] mt-1.5 line-clamp-2" style={{ color: BROADCAST_THEME.inkMuted }}>
+            {property.propertyType} — {property.location.fullAddress}
+          </div>
+          {highlight ? (
+            <div className="mt-2 text-[10px] uppercase tracking-[0.12em] font-semibold" style={{ color: BROADCAST_THEME.gold }}>
+              {highlight}
+            </div>
+          ) : null}
+        </div>
+
+        <div
+          className="py-3 my-1"
+          style={{
+            borderTop: `1px solid ${BROADCAST_THEME.border}`,
+            borderBottom: `1px solid ${BROADCAST_THEME.border}`,
+          }}
+        >
+          <div className="text-[9px] uppercase tracking-[0.16em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+            Minimum Bid Price
+          </div>
+          <div
+            className="text-xl sm:text-3xl font-semibold font-mono tabular-nums mt-0.5"
+            style={{ color: BROADCAST_THEME.goldBright }}
+          >
+            {formatPhp(property.minimumBidPrice)}
+          </div>
+          {discountPct && property.estimatedMarketValue ? (
+            <div className="mt-2">
+              <div className="flex justify-between text-[10px]" style={{ color: BROADCAST_THEME.inkMuted }}>
+                <span>Est. Market {formatPhp(property.estimatedMarketValue)}</span>
+                <span className="font-mono font-semibold" style={{ color: BROADCAST_THEME.sage }}>
+                  −{discountPct}%
+                </span>
+              </div>
+              <div className="h-1 mt-1 bg-white/15 overflow-hidden">
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${Math.round((property.minimumBidPrice / property.estimatedMarketValue) * 100)}%`,
+                    backgroundColor: BROADCAST_THEME.gold,
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+            <div>
+              <div className="text-[9px] uppercase tracking-wider" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                Lot / Floor
+              </div>
+              <div className="font-mono tabular-nums text-[11px] sm:text-xs">
+                {property.lotAreaSqm ? `${property.lotAreaSqm}m²` : '—'} / {property.floorAreaSqm ? `${property.floorAreaSqm}m²` : '—'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[9px] uppercase tracking-wider" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                Price / sqm
+              </div>
+              <div className="font-mono tabular-nums text-[11px] sm:text-xs">
+                {pricePerSqm ? formatPhp(pricePerSqm) : 'Verify'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[9px] uppercase tracking-wider" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                Est. Monthly
+              </div>
+              <div className="font-mono tabular-nums text-[11px] sm:text-xs" style={{ color: BROADCAST_THEME.goldBright }}>
+                ~{formatPhp(monthlyEst)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[9px] uppercase tracking-wider" style={{ color: BROADCAST_THEME.inkSubtle }}>
+                Deadline
+              </div>
+              <div className="font-mono tabular-nums text-[11px] sm:text-xs truncate">
+                {property.biddingDeadline ?? 'Confirm'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ShortPreview: React.FC<{
+  listing: PropertyListing;
+  allListings: PropertyListing[];
+  index: number;
+  total: number;
+  settings: StudioSettings;
+  progress: number;
+}> = ({ listing, allListings, index, total, settings, progress }) => {
+  const pricePerSqm = getPricePerSqm(listing);
+  const monthlyEst = estimateMonthlyAmortization(listing.minimumBidPrice);
+  const discountPct = getDiscountPercent(listing);
+  const sourceMeta = SOURCE_META[listing.source];
+  const occupancy = getOccupancyLabel(listing.occupancyStatus);
+  const highlight = getSmartHighlight(listing, allListings);
+  const caption = getActiveCaption(listing.narrationScript, progress, 42);
+
+  return (
+    <div className="flex flex-col h-full w-full">
+      <div className="relative h-[42%] overflow-hidden">
+        <img
+          src={`/${getEditorialImageForProperty(listing.propertyType)}`}
+          alt={listing.propertyType}
+          className="w-full h-full object-cover"
+          style={{ transform: `scale(${(1 + progress * 0.07).toFixed(4)})` }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(13,15,19,0.72) 0%, rgba(13,15,19,0.12) 45%, rgba(13,15,19,0.96) 100%)',
+          }}
+        />
+        <div className="absolute top-4 left-4 right-4 flex justify-between items-center text-[11px]">
+          <span className="font-semibold" style={{ fontFamily: BROADCAST_THEME.serif }}>
+            {settings.brokerageName}
+          </span>
+          <span className="font-mono" style={{ color: BROADCAST_THEME.goldBright }}>
+            {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
+          </span>
+        </div>
+        <div
+          className="absolute bottom-3 right-4 w-16 h-20 overflow-hidden"
+          style={{ border: `1px solid ${BROADCAST_THEME.borderGold}`, backgroundColor: 'rgba(13,15,19,0.9)' }}
+        >
+          <PhilippinesZoomMap
+            city={listing.location.city}
+            province={listing.location.province}
+            region={listing.location.region}
+            progress={progress}
+            width={160}
+            height={200}
+            zoomStrength={0.65}
+          />
+        </div>
+        {highlight ? (
+          <div className="absolute bottom-3 left-4 text-[10px] uppercase tracking-[0.12em] font-semibold" style={{ color: BROADCAST_THEME.goldBright }}>
+            {highlight}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex-1 px-5 pt-3 pb-10 flex flex-col justify-between">
+        <div>
+          <div className="text-[10px] uppercase tracking-[0.1em] font-semibold flex items-center gap-1.5">
+            <span style={{ color: sourceMeta.color }}>{sourceMeta.shortLabel}</span>
+            <span style={{ color: BROADCAST_THEME.inkSubtle }}>·</span>
+            <span style={{ color: occupancy.color }}>{occupancy.label}</span>
+          </div>
+          <h3 className="text-2xl font-semibold mt-1 leading-tight" style={{ fontFamily: BROADCAST_THEME.serif }}>
+            {listing.location.city}
+          </h3>
+          <div className="text-xs" style={{ color: BROADCAST_THEME.inkMuted }}>
+            {listing.location.province} · {listing.propertyType}
+          </div>
+        </div>
+
+        <div
+          className="py-3"
+          style={{
+            borderTop: `1px solid ${BROADCAST_THEME.border}`,
+            borderBottom: `1px solid ${BROADCAST_THEME.border}`,
+          }}
+        >
+          <div className="text-[9px] uppercase tracking-[0.14em]" style={{ color: BROADCAST_THEME.inkSubtle }}>
+            Minimum Bid
+          </div>
+          <div className="flex items-baseline justify-between mt-0.5">
+            <span className="font-mono text-2xl font-semibold" style={{ color: BROADCAST_THEME.goldBright }}>
+              {formatPhp(listing.minimumBidPrice)}
+            </span>
+            {discountPct ? (
+              <span className="font-mono text-xs font-semibold" style={{ color: BROADCAST_THEME.sage }}>
+                −{discountPct}%
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
+          <div>
+            <span className="text-[9px] uppercase block" style={{ color: BROADCAST_THEME.inkSubtle }}>Lot / Floor</span>
+            <span className="font-mono">{listing.lotAreaSqm ?? '—'}m² / {listing.floorAreaSqm ?? '—'}m²</span>
+          </div>
+          <div>
+            <span className="text-[9px] uppercase block" style={{ color: BROADCAST_THEME.inkSubtle }}>Price / sqm</span>
+            <span className="font-mono">{pricePerSqm ? formatPhp(pricePerSqm) : 'Verify'}</span>
+          </div>
+          <div>
+            <span className="text-[9px] uppercase block" style={{ color: BROADCAST_THEME.inkSubtle }}>Est. Monthly</span>
+            <span className="font-mono" style={{ color: BROADCAST_THEME.goldBright }}>~{formatPhp(monthlyEst)}</span>
+          </div>
+          <div>
+            <span className="text-[9px] uppercase block" style={{ color: BROADCAST_THEME.inkSubtle }}>Deadline</span>
+            <span className="font-mono">{listing.biddingDeadline ?? 'Confirm'}</span>
+          </div>
+        </div>
+
+        {caption ? (
+          <div className="text-[11px] leading-snug text-center pt-2 text-stone-100 min-h-[34px]">
+            {caption}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 h-[4px] bg-white/15">
+        <div className="h-full" style={{ width: `${progress * 100}%`, backgroundColor: BROADCAST_THEME.gold }} />
       </div>
     </div>
   );

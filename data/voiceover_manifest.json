@@ -1,0 +1,10 @@
+{
+  "generatedAt": "",
+  "fps": 24,
+  "voice": "Kore",
+  "model": "gemini-3.8-flash-lite-tts",
+  "geminiCount": 0,
+  "edgeFallbackCount": 0,
+  "cacheHitCount": 0,
+  "clips": {}
+}

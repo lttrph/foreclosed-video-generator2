@@ -1,8 +1,11 @@
 import React from 'react';
 import {
   AbsoluteFill,
+  Audio,
+  Img,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
@@ -11,26 +14,36 @@ import {
   type PropertyListing,
   type StudioSettings,
 } from '../../scraper/types';
+import { BROADCAST_THEME } from '../theme';
 
 interface IntroSlideProps {
   listings: PropertyListing[];
   settings: StudioSettings;
   weekLabel: string;
+  audioPath?: string | null;
+  durationInFrames: number;
 }
 
 export const IntroSlide: React.FC<IntroSlideProps> = ({
   listings,
   settings,
   weekLabel,
+  audioPath,
+  durationInFrames,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const titleProgress = spring({ frame, fps, config: { damping: 18 } });
-  const opacity = interpolate(frame, [0, 14], [0, 1], {
+  const fade = interpolate(frame, [0, 16], [0, 1], { extrapolateRight: 'clamp' });
+  const rise = spring({ frame, fps, config: { damping: 22, stiffness: 90 } });
+  const translateY = interpolate(rise, [0, 1], [22, 0]);
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
     extrapolateRight: 'clamp',
   });
-  const translateY = interpolate(titleProgress, [0, 1], [24, 0]);
+  const lineScale = interpolate(frame, [8, 36], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   const unoccupiedCount = listings.filter(
     (item) => item.occupancyStatus === 'Unoccupied',
@@ -44,127 +57,226 @@ export const IntroSlide: React.FC<IntroSlideProps> = ({
   return (
     <AbsoluteFill
       style={{
-        background: 'linear-gradient(135deg, #0B1220 0%, #0F172A 55%, #0D2B22 100%)',
-        color: '#F8FAFC',
-        padding: '58px 64px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif',
+        backgroundColor: BROADCAST_THEME.bg,
+        color: BROADCAST_THEME.ink,
+        fontFamily: BROADCAST_THEME.sans,
+        overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          opacity,
-        }}
-      >
-        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
-          {settings.brokerageName}
-        </div>
-        <div style={{ fontSize: 16, color: '#94A3B8', fontWeight: 500 }}>
-          {weekLabel} · 720p HD
-        </div>
-      </div>
+      {audioPath ? <Audio src={staticFile(audioPath.replace(/^\/+/, ''))} /> : null}
 
+      <Img
+        src={staticFile('assets/editorial/house-lot.jpg')}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          transform: `scale(${bgScale})`,
+        }}
+      />
+
+      {/* Editorial warm obsidian vignette scrim */}
       <div
         style={{
-          opacity,
-          transform: `translateY(${translateY}px)`,
-          maxWidth: 920,
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(105deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.82) 48%, rgba(11,12,16,0.42) 100%)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(180deg, rgba(11,12,16,0.6) 0%, rgba(11,12,16,0) 35%, rgba(11,12,16,0.88) 100%)',
+        }}
+      />
+
+      <AbsoluteFill
+        style={{
+          padding: '54px 68px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          opacity: fade,
         }}
       >
+        {/* Top Wordmark Row */}
         <div
           style={{
-            fontSize: 16,
-            color: '#6EE7B7',
-            fontWeight: 600,
-            marginBottom: 14,
-            letterSpacing: '0.02em',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
           }}
         >
-          Weekly Philippine Acquired Assets Report · Taglish Edition
+          <div
+            style={{
+              fontFamily: BROADCAST_THEME.serif,
+              fontSize: 22,
+              fontWeight: 600,
+              letterSpacing: '0.01em',
+              color: BROADCAST_THEME.ink,
+            }}
+          >
+            {settings.brokerageName}
+          </div>
+          <div
+            style={{
+              fontSize: 14,
+              color: BROADCAST_THEME.inkMuted,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {weekLabel}
+          </div>
         </div>
-        <h1
-          style={{
-            fontSize: 54,
-            lineHeight: 1.08,
-            fontWeight: 700,
-            margin: 0,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          {listings.length} New Foreclosed Properties Across the Philippines
-        </h1>
-        <p
-          style={{
-            fontSize: 21,
-            lineHeight: 1.45,
-            color: '#CBD5E1',
-            marginTop: 18,
-            maxWidth: 780,
-          }}
-        >
-          {settings.videoSubtitle}
-        </p>
-      </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 24,
-          borderTop: '1px solid rgba(148,163,184,0.28)',
-          paddingTop: 24,
-          opacity,
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
-            Lowest Minimum Bid
-          </div>
+        {/* Center Editorial Title */}
+        <div
+          style={{
+            maxWidth: 760,
+            transform: `translateY(${translateY}px)`,
+          }}
+        >
           <div
             style={{
-              fontSize: 30,
-              fontWeight: 700,
-              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: 13,
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: BROADCAST_THEME.gold,
+              fontWeight: 600,
+              marginBottom: 18,
             }}
           >
-            {lowestBid > 0 ? formatPhp(lowestBid) : '—'}
+            Weekly Foreclosed Property Briefing
           </div>
-        </div>
-        <div>
-          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
-            Unoccupied & Ready
-          </div>
+
+          <h1
+            style={{
+              fontFamily: BROADCAST_THEME.serif,
+              fontSize: 60,
+              lineHeight: 1.06,
+              fontWeight: 600,
+              margin: 0,
+              letterSpacing: '-0.02em',
+              color: BROADCAST_THEME.ink,
+            }}
+          >
+            {listings.length} Curated Acquired Assets Across the Philippines
+          </h1>
+
           <div
             style={{
-              fontSize: 30,
-              fontWeight: 700,
-              fontFamily: 'JetBrains Mono, monospace',
-              color: '#6EE7B7',
+              width: 140,
+              height: 1.5,
+              backgroundColor: BROADCAST_THEME.gold,
+              marginTop: 26,
+              transformOrigin: 'left center',
+              transform: `scaleX(${lineScale})`,
             }}
-          >
-            {unoccupiedCount} of {listings.length}
-          </div>
-        </div>
-        <div>
-          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
-            Active Institutions
-          </div>
-          <div
+          />
+
+          <p
             style={{
-              fontSize: 30,
-              fontWeight: 700,
-              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: 19,
+              lineHeight: 1.55,
+              color: BROADCAST_THEME.inkMuted,
+              marginTop: 20,
+              maxWidth: 620,
             }}
           >
-            {sourcesCount} Sources
+            Bank and government foreclosed homes, condominiums, townhouses, and lots — reviewed weekly with pricing benchmarks and bidding dates.
+          </p>
+        </div>
+
+        {/* Bottom Unboxed Figures Strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 40,
+            borderTop: `1px solid ${BROADCAST_THEME.border}`,
+            paddingTop: 24,
+            maxWidth: 760,
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontSize: 12,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+              }}
+            >
+              Starting Minimum Bid
+            </div>
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 28,
+                fontWeight: 600,
+                fontFamily: BROADCAST_THEME.mono,
+                color: BROADCAST_THEME.goldBright,
+              }}
+            >
+              {lowestBid > 0 ? formatPhp(lowestBid) : '—'}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{
+                fontSize: 12,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+              }}
+            >
+              Unoccupied Ready
+            </div>
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 28,
+                fontWeight: 600,
+                fontFamily: BROADCAST_THEME.mono,
+                color: BROADCAST_THEME.ink,
+              }}
+            >
+              {unoccupiedCount} of {listings.length}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{
+                fontSize: 12,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+              }}
+            >
+              Partner Institutions
+            </div>
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 28,
+                fontWeight: 600,
+                fontFamily: BROADCAST_THEME.mono,
+                color: BROADCAST_THEME.ink,
+              }}
+            >
+              {sourcesCount} Sources
+            </div>
           </div>
         </div>
-      </div>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

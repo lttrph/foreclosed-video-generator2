@@ -63,6 +63,28 @@ async function uploadToGitHubRelease(filePath: string): Promise<string> {
     '--clobber',
   ]);
 
+  const shortsZipPath = path.resolve(process.cwd(), 'out', 'foreclosed-shorts-pack.zip');
+  try {
+    await fs.access(shortsZipPath);
+    const shortsAssetName = `PH-Foreclosed-Shorts-Pack-${dateStamp}${runSuffix}.zip`;
+    const datedShortsZip = path.resolve(process.cwd(), 'out', shortsAssetName);
+    await fs.copyFile(shortsZipPath, datedShortsZip);
+    await execFileAsync('gh', [
+      'release',
+      'upload',
+      tag,
+      datedShortsZip,
+      '--repo',
+      repo,
+      '--clobber',
+    ]);
+    console.log(
+      `[Upload] Free GitHub Release Shorts pack ready: https://github.com/${repo}/releases/download/${tag}/${shortsAssetName}`,
+    );
+  } catch {
+    // Optional Shorts archive not present for this run.
+  }
+
   const directUrl = `https://github.com/${repo}/releases/download/${tag}/${assetName}`;
   console.log(`[Upload] Free GitHub Release URL ready: ${directUrl}`);
   return directUrl;

@@ -13,468 +13,503 @@ import {
   getPricePerSqm,
   type PropertyListing,
 } from '../../scraper/types';
+import {
+  BROADCAST_THEME,
+  SOURCE_META,
+  estimateMonthlyAmortization,
+  getActiveCaption,
+  getDiscountPercent,
+  getEditorialImageForProperty,
+  getOccupancyLabel,
+  getSmartHighlight,
+} from '../theme';
 
 interface PropertyCardProps {
   property: PropertyListing;
+  allListings: PropertyListing[];
+  previousListing?: PropertyListing;
   index: number;
   total: number;
   brokerageName: string;
   durationInFrames: number;
   visualMode?: 'safe-cards' | 'downloaded-photos';
+  audioPath?: string | null;
 }
-
-const SOURCE_ACCENT: Record<PropertyListing['source'], string> = {
-  'Pag-IBIG': '#0F766E',
-  BDO: '#1D4ED8',
-  BPI: '#991B1B',
-  SecurityBank: '#1E3A8A',
-};
-
-const OCCUPANCY_STYLE: Record<
-  PropertyListing['occupancyStatus'],
-  { bg: string; fg: string; label: string }
-> = {
-  Unoccupied: { bg: '#DCFCE7', fg: '#166534', label: 'Unoccupied' },
-  Occupied: { bg: '#FEE2E2', fg: '#991B1B', label: 'Occupied — Verify Turnover' },
-  Unknown: { bg: '#FEF3C7', fg: '#92400E', label: 'Occupancy Unverified' },
-};
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({
   property,
+  allListings,
+  previousListing,
   index,
   total,
   brokerageName,
   durationInFrames,
   visualMode = 'safe-cards',
+  audioPath,
 }) => {
   const frame = useCurrentFrame();
 
-  const zoom = interpolate(frame, [0, durationInFrames], [1.0, 1.07], {
+  const progress = Math.min(1, frame / Math.max(1, durationInFrames));
+  const fadeIn = interpolate(frame, [0, 12], [0, 1], { extrapolateRight: 'clamp' });
+  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.075], {
     extrapolateRight: 'clamp',
   });
   const panX = interpolate(
     frame,
-    [0, durationInFrames],
-    [index % 2 === 0 ? -8 : 8, index % 2 === 0 ? 8 : -8],
+    [0, Math.max(1, durationInFrames)],
+    [index % 2 === 0 ? -10 : 10, index % 2 === 0 ? 10 : -10],
     { extrapolateRight: 'clamp' },
   );
-  const fadeIn = interpolate(frame, [0, 12], [0, 1], {
-    extrapolateRight: 'clamp',
-  });
-  const barProgress = interpolate(frame, [8, 38], [0, 1], {
+  const meterProgress = interpolate(frame, [8, 36], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const progress = Math.min(1, frame / Math.max(1, durationInFrames));
 
   const pricePerSqm = getPricePerSqm(property);
-  const occupancy = OCCUPANCY_STYLE[property.occupancyStatus];
-  const discountPct =
-    property.estimatedMarketValue &&
-    property.estimatedMarketValue > property.minimumBidPrice
-      ? Math.round(
-          ((property.estimatedMarketValue - property.minimumBidPrice) /
-            property.estimatedMarketValue) *
-            100,
-        )
-      : null;
+  const monthlyEst = estimateMonthlyAmortization(property.minimumBidPrice);
+  const discountPct = getDiscountPercent(property);
+  const sourceMeta = SOURCE_META[property.source];
+  const occupancy = getOccupancyLabel(property.occupancyStatus);
+  const highlight = getSmartHighlight(property, allListings);
 
-  const usePhoto =
+  const editorialImage = getEditorialImageForProperty(property.propertyType);
+  const useDownloadedPhoto =
     visualMode === 'downloaded-photos' && Boolean(property.imageUrl);
-  const resolvedImageSrc = usePhoto
+  const resolvedImageSrc = useDownloadedPhoto
     ? property.imageUrl.startsWith('/')
       ? staticFile(property.imageUrl.replace(/^\/+/, ''))
       : property.imageUrl
-    : null;
+    : staticFile(editorialImage);
+
+  const activeCaption = getActiveCaption(property.narrationScript, progress, 82);
+  const effectiveAudio = audioPath ?? property.audioPath ?? null;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: '#070E1A',
-        color: '#F8FAFC',
-        fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif',
+        backgroundColor: BROADCAST_THEME.bg,
+        color: BROADCAST_THEME.ink,
+        fontFamily: BROADCAST_THEME.sans,
         overflow: 'hidden',
       }}
     >
-      {property.audioPath ? (
-        <Audio src={staticFile(property.audioPath.replace(/^\/+/, ''))} />
+      {effectiveAudio ? (
+        <Audio src={staticFile(effectiveAudio.replace(/^\/+/, ''))} />
       ) : null}
 
-      {/* Background Layer: Animated offline Philippines zoom map in safe-cards mode */}
-      {resolvedImageSrc ? (
-        <Img
-          src={resolvedImageSrc}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transform: `scale(${zoom}) translateX(${panX}px)`,
-          }}
-        />
-      ) : (
-        <AbsoluteFill>
-          <PhilippinesZoomMap
-            city={property.location.city}
-            province={property.location.province}
-            region={property.location.region}
-            progress={progress}
-            width={1280}
-            height={720}
-          />
-        </AbsoluteFill>
-      )}
-
-      {/* Contrast Scrim — preserves crisp text legibility while letting the animated map shine through */}
+      {/* Main 2-column broadcast layout */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
-          background: usePhoto
-            ? 'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.22) 42%, rgba(15,23,42,0.92) 100%)'
-            : 'linear-gradient(95deg, rgba(7,14,26,0.74) 0%, rgba(7,14,26,0.34) 48%, rgba(7,14,26,0.68) 100%)',
-        }}
-      />
-
-      {/* Foreground Content natively proportioned for 1280x720 */}
-      <AbsoluteFill
-        style={{
-          padding: '38px 50px 44px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
+          display: 'grid',
+          gridTemplateColumns: '1.18fr 0.82fr',
+          height: '100%',
           opacity: fadeIn,
         }}
       >
-        {/* Top Metadata Row */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                backgroundColor: SOURCE_ACCENT[property.source],
-                color: '#FFFFFF',
-                padding: '6px 16px',
-                borderRadius: 5,
-                fontSize: 15,
-                fontWeight: 700,
-              }}
-            >
-              {property.source}
-            </div>
-            <div
-              style={{
-                backgroundColor: occupancy.bg,
-                color: occupancy.fg,
-                padding: '6px 14px',
-                borderRadius: 5,
-                fontSize: 14,
-                fontWeight: 700,
-              }}
-            >
-              {occupancy.label}
-            </div>
-          </div>
+        {/* Left: Full-bleed Architectural Photography + Minimal Route Map Inset */}
+        <div style={{ position: 'relative', overflow: 'hidden' }}>
+          <Img
+            src={resolvedImageSrc}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${zoom}) translateX(${panX}px)`,
+            }}
+          />
 
+          {/* Subtle gradient scrims for crisp edge harmony */}
           <div
             style={{
-              fontSize: 15,
-              fontFamily: 'JetBrains Mono, monospace',
-              color: '#E2E8F0',
-              fontWeight: 500,
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(90deg, rgba(13,15,19,0.22) 0%, rgba(13,15,19,0.08) 70%, rgba(13,15,19,0.9) 100%)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(13,15,19,0.52) 0%, rgba(13,15,19,0) 28%, rgba(13,15,19,0.86) 100%)',
+            }}
+          />
+
+          {/* Top-left brokerage index */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 32,
+              left: 36,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              fontSize: 13,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: 'rgba(245, 242, 235, 0.88)',
             }}
           >
-            {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')} ·{' '}
-            {brokerageName}
+            <span style={{ fontFamily: BROADCAST_THEME.mono, color: BROADCAST_THEME.goldBright }}>
+              {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+            </span>
+            <span style={{ opacity: 0.4 }}>·</span>
+            <span>{brokerageName}</span>
           </div>
+
+          {/* Tasteful Map Inset with curved flight arc */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 72,
+              left: 36,
+              width: 170,
+              height: 210,
+              border: `1px solid ${BROADCAST_THEME.borderGold}`,
+              overflow: 'hidden',
+              backgroundColor: 'rgba(13, 15, 19, 0.9)',
+            }}
+          >
+            <PhilippinesZoomMap
+              city={property.location.city}
+              province={property.location.province}
+              region={property.location.region}
+              previousCity={previousListing?.location.city}
+              previousProvince={previousListing?.location.province}
+              previousRegion={previousListing?.location.region}
+              progress={progress}
+              width={220}
+              height={270}
+              zoomStrength={0.75}
+            />
+          </div>
+
+          {/* Minimal caption strip anchored cleanly along bottom */}
+          {activeCaption ? (
+            <div
+              style={{
+                position: 'absolute',
+                left: 36,
+                right: 32,
+                bottom: 22,
+                fontSize: 15,
+                lineHeight: 1.35,
+                color: BROADCAST_THEME.ink,
+                textShadow: '0 1px 10px rgba(0,0,0,0.85)',
+                letterSpacing: '0.005em',
+              }}
+            >
+              {activeCaption}
+            </div>
+          ) : null}
         </div>
 
-        {/* Center Safe-Card Valuation Comparison Strip */}
-        {!usePhoto ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.15fr 0.85fr',
-              gap: 32,
-              alignItems: 'center',
-              margin: '16px 0',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 18, color: '#6EE7B7', fontWeight: 600 }}>
-                {property.propertyType} · {property.location.region ?? 'Philippines'}
-              </div>
-              <h2
-                style={{
-                  fontSize: 48,
-                  fontWeight: 700,
-                  lineHeight: 1.06,
-                  margin: '10px 0 0',
-                  letterSpacing: '-0.03em',
-                }}
-              >
-                {property.location.city}, {property.location.province}
-              </h2>
-              <div
-                style={{
-                  fontSize: 18,
-                  color: '#E2E8F0',
-                  marginTop: 12,
-                  lineHeight: 1.4,
-                  maxWidth: 600,
-                }}
-              >
-                {property.location.fullAddress}
-              </div>
-              <div
-                style={{
-                  marginTop: 14,
-                  fontSize: 14,
-                  color: '#94A3B8',
-                  fontFamily: 'JetBrains Mono, monospace',
-                }}
-              >
-                Ref Code: {property.propertyCode ?? property.id} · Offline Animated PH Map
-              </div>
-            </div>
-
-            <div
-              style={{
-                backgroundColor: 'rgba(10, 18, 34, 0.86)',
-                border: '1px solid rgba(148, 163, 184, 0.34)',
-                borderRadius: 12,
-                padding: '24px 28px',
-              }}
-            >
-              <div style={{ fontSize: 14, color: '#94A3B8' }}>Minimum Bid Price</div>
-              <div
-                style={{
-                  fontSize: 38,
-                  fontWeight: 700,
-                  color: '#6EE7B7',
-                  fontFamily: 'JetBrains Mono, monospace',
-                  marginTop: 4,
-                }}
-              >
-                {formatPhp(property.minimumBidPrice)}
-              </div>
-
-              {discountPct !== null && property.estimatedMarketValue ? (
-                <div style={{ marginTop: 14 }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 13,
-                      color: '#CBD5E1',
-                      marginBottom: 6,
-                    }}
-                  >
-                    <span>Est. Market Value: {formatPhp(property.estimatedMarketValue)}</span>
-                    <span style={{ color: '#6EE7B7', fontWeight: 700 }}>
-                      -{discountPct}% below est.
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      height: 8,
-                      backgroundColor: 'rgba(148,163,184,0.22)',
-                      borderRadius: 4,
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${Math.round((property.minimumBidPrice / property.estimatedMarketValue) * 100 * barProgress)}%`,
-                        backgroundColor: '#10B981',
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : null}
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 14,
-                  marginTop: 16,
-                  paddingTop: 12,
-                  borderTop: '1px solid rgba(148,163,184,0.2)',
-                  fontSize: 15,
-                  fontFamily: 'JetBrains Mono, monospace',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 12, color: '#94A3B8', fontFamily: 'DM Sans, sans-serif' }}>
-                    Lot / Floor Area
-                  </div>
-                  <div style={{ marginTop: 2 }}>
-                    {property.lotAreaSqm ? `${property.lotAreaSqm}m²` : '—'} /{' '}
-                    {property.floorAreaSqm ? `${property.floorAreaSqm}m²` : '—'}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, color: '#94A3B8', fontFamily: 'DM Sans, sans-serif' }}>
-                    Price per sqm
-                  </div>
-                  <div style={{ marginTop: 2, color: '#FCD34D' }}>
-                    {pricePerSqm ? formatPhp(pricePerSqm) : 'Verify'}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: 12,
-                  fontSize: 14,
-                  color: '#FCD34D',
-                  fontWeight: 600,
-                }}
-              >
-                Bidding Deadline: {property.biddingDeadline ?? 'Confirm cutoff'}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div style={{ marginTop: 'auto' }}>
+        {/* Right: Editorial Property Brief Panel */}
+        <div
+          style={{
+            backgroundColor: BROADCAST_THEME.bgElevated,
+            borderLeft: `1px solid ${BROADCAST_THEME.border}`,
+            padding: '38px 46px 34px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          {/* Top Metadata (Clean Unboxed Typography) */}
+          <div>
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
-                gap: 32,
+                alignItems: 'center',
+                gap: 10,
+                fontSize: 12,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+                fontWeight: 600,
               }}
             >
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, color: '#CBD5E1', marginBottom: 6 }}>
-                  {property.propertyType} · {property.location.region ?? 'Philippines'}
-                </div>
-                <h2
-                  style={{
-                    fontSize: 38,
-                    fontWeight: 700,
-                    lineHeight: 1.08,
-                    margin: 0,
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  {property.location.city}, {property.location.province}
-                </h2>
-                <div
-                  style={{
-                    fontSize: 16,
-                    color: '#E2E8F0',
-                    marginTop: 8,
-                    maxWidth: 640,
-                  }}
-                >
-                  {property.location.fullAddress}
-                </div>
-              </div>
+              <span style={{ color: sourceMeta.color }}>{sourceMeta.label}</span>
+              <span style={{ color: BROADCAST_THEME.inkSubtle }}>·</span>
+              <span style={{ color: occupancy.color }}>{occupancy.label}</span>
+            </div>
 
+            <h2
+              style={{
+                fontFamily: BROADCAST_THEME.serif,
+                fontSize: 44,
+                fontWeight: 600,
+                lineHeight: 1.06,
+                margin: '18px 0 6px',
+                letterSpacing: '-0.02em',
+                color: BROADCAST_THEME.ink,
+              }}
+            >
+              {property.location.city}
+            </h2>
+
+            <div
+              style={{
+                fontSize: 17,
+                color: BROADCAST_THEME.goldBright,
+                fontWeight: 500,
+              }}
+            >
+              {property.location.province}
+              {property.location.region ? ` · ${property.location.region}` : ''}
+            </div>
+
+            <div
+              style={{
+                fontSize: 14,
+                color: BROADCAST_THEME.inkMuted,
+                lineHeight: 1.48,
+                marginTop: 12,
+              }}
+            >
+              {property.propertyType} — {property.location.fullAddress}
+            </div>
+
+            {highlight ? (
               <div
                 style={{
-                  backgroundColor: 'rgba(15, 23, 42, 0.86)',
-                  border: '1px solid rgba(148, 163, 184, 0.3)',
-                  borderRadius: 10,
-                  padding: '18px 24px',
-                  minWidth: 300,
+                  marginTop: 14,
+                  fontSize: 12,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: BROADCAST_THEME.gold,
+                  fontWeight: 600,
                 }}
               >
-                <div style={{ fontSize: 13, color: '#94A3B8', marginBottom: 4 }}>
-                  Minimum Bid Price
-                </div>
-                <div
-                  style={{
-                    fontSize: 32,
-                    fontWeight: 700,
-                    color: '#6EE7B7',
-                    fontFamily: 'JetBrains Mono, monospace',
-                  }}
-                >
-                  {formatPhp(property.minimumBidPrice)}
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 16,
-                    marginTop: 10,
-                    fontSize: 14,
-                    color: '#E2E8F0',
-                    fontFamily: 'JetBrains Mono, monospace',
-                  }}
-                >
-                  <span>
-                    {property.lotAreaSqm ? `Lot ${property.lotAreaSqm} sqm` : 'Lot N/A'}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    {property.floorAreaSqm ? `Flr ${property.floorAreaSqm} sqm` : 'Flr N/A'}
-                  </span>
-                </div>
+                {highlight}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Center Valuation Highlight */}
+          <div
+            style={{
+              borderTop: `1px solid ${BROADCAST_THEME.border}`,
+              borderBottom: `1px solid ${BROADCAST_THEME.border}`,
+              padding: '24px 0',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+              }}
+            >
+              Minimum Bid Price
+            </div>
+            <div
+              style={{
+                fontFamily: BROADCAST_THEME.mono,
+                fontSize: 42,
+                fontWeight: 600,
+                color: BROADCAST_THEME.goldBright,
+                marginTop: 4,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {formatPhp(property.minimumBidPrice)}
+            </div>
+
+            {discountPct !== null && property.estimatedMarketValue ? (
+              <div style={{ marginTop: 16 }}>
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    marginTop: 10,
-                    paddingTop: 8,
-                    borderTop: '1px solid rgba(148,163,184,0.2)',
                     fontSize: 13,
-                    color: '#FCD34D',
-                    fontWeight: 600,
+                    color: BROADCAST_THEME.inkMuted,
+                    marginBottom: 7,
                   }}
                 >
-                  <span>
-                    {pricePerSqm ? `${formatPhp(pricePerSqm)} / sqm` : 'Verify appraisal'}
+                  <span>Est. Market Value {formatPhp(property.estimatedMarketValue)}</span>
+                  <span
+                    style={{
+                      color: BROADCAST_THEME.sage,
+                      fontFamily: BROADCAST_THEME.mono,
+                      fontWeight: 600,
+                    }}
+                  >
+                    −{discountPct}%
                   </span>
-                  <span>Bid by: {property.biddingDeadline ?? 'Confirm cutoff'}</span>
+                </div>
+                <div
+                  style={{
+                    height: 4,
+                    backgroundColor: 'rgba(232, 222, 200, 0.14)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      height: '100%',
+                      width: `${Math.round((property.minimumBidPrice / property.estimatedMarketValue) * 100 * meterProgress)}%`,
+                      backgroundColor: BROADCAST_THEME.gold,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Bottom Clean Spec Grid + Cutoff */}
+          <div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '16px 24px',
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: BROADCAST_THEME.inkSubtle,
+                  }}
+                >
+                  Lot Area
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    fontFamily: BROADCAST_THEME.mono,
+                    fontSize: 18,
+                    color: BROADCAST_THEME.ink,
+                  }}
+                >
+                  {property.lotAreaSqm ? `${property.lotAreaSqm} sqm` : 'Verify title'}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: BROADCAST_THEME.inkSubtle,
+                  }}
+                >
+                  Floor Area
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    fontFamily: BROADCAST_THEME.mono,
+                    fontSize: 18,
+                    color: BROADCAST_THEME.ink,
+                  }}
+                >
+                  {property.floorAreaSqm ? `${property.floorAreaSqm} sqm` : '—'}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: BROADCAST_THEME.inkSubtle,
+                  }}
+                >
+                  Price per sqm
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    fontFamily: BROADCAST_THEME.mono,
+                    fontSize: 18,
+                    color: BROADCAST_THEME.ink,
+                  }}
+                >
+                  {pricePerSqm ? formatPhp(pricePerSqm) : 'Verify'}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: BROADCAST_THEME.inkSubtle,
+                  }}
+                >
+                  Est. Monthly (20 yr)
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    fontFamily: BROADCAST_THEME.mono,
+                    fontSize: 18,
+                    color: BROADCAST_THEME.goldBright,
+                  }}
+                >
+                  ~{formatPhp(monthlyEst)}
                 </div>
               </div>
             </div>
-          </div>
-        )}
 
-        {property.narrationScript ? (
-          <div
-            style={{
-              marginTop: 14,
-              padding: '12px 18px',
-              backgroundColor: 'rgba(10, 18, 34, 0.8)',
-              borderRadius: 6,
-              fontSize: 15,
-              lineHeight: 1.4,
-              color: '#F1F5F9',
-            }}
-          >
-            {property.narrationScript}
+            <div
+              style={{
+                marginTop: 22,
+                paddingTop: 14,
+                borderTop: `1px solid ${BROADCAST_THEME.border}`,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: 13,
+              }}
+            >
+              <span
+                style={{
+                  color: BROADCAST_THEME.inkSubtle,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Bidding Deadline
+              </span>
+              <span
+                style={{
+                  color: BROADCAST_THEME.ink,
+                  fontFamily: BROADCAST_THEME.mono,
+                  fontWeight: 500,
+                }}
+              >
+                {property.biddingDeadline ?? 'Confirm with desk'}
+              </span>
+            </div>
           </div>
-        ) : null}
-      </AbsoluteFill>
+        </div>
+      </div>
 
-      {/* Bottom Slide Progress Track */}
+      {/* Subtle gold progress hairline */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          height: 6,
-          backgroundColor: 'rgba(255,255,255,0.16)',
+          height: 3,
+          backgroundColor: 'rgba(245,242,235,0.1)',
         }}
       >
         <div
           style={{
             width: `${progress * 100}%`,
             height: '100%',
-            backgroundColor: '#10B981',
+            backgroundColor: BROADCAST_THEME.gold,
           }}
         />
       </div>

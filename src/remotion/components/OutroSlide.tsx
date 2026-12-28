@@ -1,96 +1,185 @@
 import React from 'react';
 import {
   AbsoluteFill,
+  Audio,
+  Img,
   interpolate,
+  staticFile,
   useCurrentFrame,
 } from 'remotion';
 import type { StudioSettings } from '../../scraper/types';
+import { BROADCAST_THEME } from '../theme';
 
 interface OutroSlideProps {
   settings: StudioSettings;
   totalListings: number;
+  audioPath?: string | null;
+  durationInFrames: number;
 }
 
 export const OutroSlide: React.FC<OutroSlideProps> = ({
   settings,
   totalListings,
+  audioPath,
+  durationInFrames,
 }) => {
   const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 14], [0, 1], {
+  const opacity = interpolate(frame, [0, 14], [0, 1], { extrapolateRight: 'clamp' });
+  const zoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.06], {
     extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill
       style={{
-        background: 'linear-gradient(135deg, #0D2B22 0%, #0F172A 60%, #0B1220 100%)',
-        color: '#F8FAFC',
-        padding: '64px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        opacity,
-        fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif',
+        backgroundColor: BROADCAST_THEME.bg,
+        color: BROADCAST_THEME.ink,
+        fontFamily: BROADCAST_THEME.sans,
+        overflow: 'hidden',
       }}
     >
-      <div style={{ fontSize: 20, fontWeight: 700, color: '#6EE7B7' }}>
-        {settings.brokerageName}
-      </div>
+      {audioPath ? <Audio src={staticFile(audioPath.replace(/^\/+/, ''))} /> : null}
 
-      <div style={{ maxWidth: 820 }}>
-        <h2
-          style={{
-            fontSize: 48,
-            fontWeight: 700,
-            lineHeight: 1.08,
-            margin: 0,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          Ready to Represent Buyers on These {totalListings} Foreclosed Assets?
-        </h2>
-        <p style={{ fontSize: 20, color: '#CBD5E1', marginTop: 18, lineHeight: 1.45 }}>
-          Request official bidding forms, title verification checklists, and site
-          inspection schedules directly through our acquisition desk.
-        </p>
-      </div>
-
+      <Img
+        src={staticFile('assets/editorial/commercial.jpg')}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          transform: `scale(${zoom})`,
+        }}
+      />
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 24,
-          borderTop: '1px solid rgba(148,163,184,0.28)',
-          paddingTop: 24,
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(120deg, rgba(11,12,16,0.95) 0%, rgba(11,12,16,0.84) 55%, rgba(11,12,16,0.68) 100%)',
+        }}
+      />
+
+      <AbsoluteFill
+        style={{
+          padding: '62px 72px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          opacity,
         }}
       >
-        <div>
-          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
-            Accredited Broker Lead
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>{settings.agentName}</div>
-          <div style={{ fontSize: 16, color: '#CBD5E1', marginTop: 4 }}>
-            {settings.agentLicense}
-          </div>
+        <div
+          style={{
+            fontFamily: BROADCAST_THEME.serif,
+            fontSize: 22,
+            fontWeight: 600,
+            color: BROADCAST_THEME.goldBright,
+          }}
+        >
+          {settings.brokerageName}
         </div>
-        <div>
-          <div style={{ fontSize: 14, color: '#94A3B8', marginBottom: 6 }}>
-            Direct Bid Desk
-          </div>
+
+        <div style={{ maxWidth: 740 }}>
           <div
             style={{
-              fontSize: 20,
+              fontSize: 13,
+              letterSpacing: '0.18em',
+              textTransform: 'uppercase',
+              color: BROADCAST_THEME.gold,
+              marginBottom: 16,
               fontWeight: 600,
-              fontFamily: 'JetBrains Mono, monospace',
             }}
           >
-            {settings.contactPhone} · {settings.contactEmail}
+            Acquisition &amp; Bidding Desk
           </div>
-          <div style={{ fontSize: 16, color: '#6EE7B7', marginTop: 4 }}>
-            {settings.ctaUrl}
+          <h2
+            style={{
+              fontFamily: BROADCAST_THEME.serif,
+              fontSize: 52,
+              fontWeight: 600,
+              lineHeight: 1.08,
+              margin: 0,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Inquire on Any of These {totalListings} Foreclosed Properties
+          </h2>
+          <p
+            style={{
+              fontSize: 19,
+              color: BROADCAST_THEME.inkMuted,
+              marginTop: 20,
+              lineHeight: 1.55,
+              maxWidth: 620,
+            }}
+          >
+            Message our desk for official bidding forms, title verification guidance, and scheduled site inspections. Subscribe for weekly updates.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1.2fr',
+            gap: 40,
+            borderTop: `1px solid ${BROADCAST_THEME.border}`,
+            paddingTop: 26,
+            maxWidth: 780,
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+                marginBottom: 6,
+              }}
+            >
+              Accredited Broker
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 600 }}>{settings.agentName}</div>
+            <div style={{ fontSize: 14, color: BROADCAST_THEME.inkMuted, marginTop: 4 }}>
+              {settings.agentLicense}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: BROADCAST_THEME.inkSubtle,
+                marginBottom: 6,
+              }}
+            >
+              Direct Contact
+            </div>
+            <div
+              style={{
+                fontSize: 18,
+                fontWeight: 500,
+                fontFamily: BROADCAST_THEME.mono,
+                color: BROADCAST_THEME.ink,
+              }}
+            >
+              {settings.contactPhone} · {settings.contactEmail}
+            </div>
+            <div
+              style={{
+                fontSize: 15,
+                color: BROADCAST_THEME.goldBright,
+                marginTop: 6,
+              }}
+            >
+              {settings.ctaUrl}
+            </div>
           </div>
         </div>
-      </div>
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
