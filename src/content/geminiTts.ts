@@ -69,6 +69,8 @@ export interface VoiceoverManifest {
   geminiCount: number;
   edgeFallbackCount: number;
   cacheHitCount: number;
+  totalPlannedClips?: number;
+  complete?: boolean;
   clips: Record<string, VoiceoverClipEntry>;
 }
 
@@ -340,6 +342,9 @@ export async function generateAllVoiceoverClips(options?: {
   const buildManifest = (): VoiceoverManifest => {
     const usedEdgeOnly =
       allowEdgeFallback && geminiCount === 0 && edgeFallbackCount > 0;
+    const isComplete =
+      !options?.onlyListingId &&
+      planned.every((p) => !p.text.trim() || Boolean(clips[p.key]));
     return {
       generatedAt: new Date().toISOString(),
       fps: FPS,
@@ -348,6 +353,8 @@ export async function generateAllVoiceoverClips(options?: {
       geminiCount,
       edgeFallbackCount,
       cacheHitCount,
+      totalPlannedClips: planned.length,
+      complete: isComplete,
       clips,
     };
   };

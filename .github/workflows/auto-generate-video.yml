@@ -2,8 +2,10 @@ name: Weekly Automated Video & 30 Shorts
 
 on:
   schedule:
-    # Every Monday at 00:00 UTC (08:00 AM PHT)
+    # Weekly fresh batch: every Monday at 00:00 UTC (08:00 AM PHT)
     - cron: '0 0 * * 1'
+    # Daily auto-resume check at 02:00 UTC (10:00 AM PHT) — exits in seconds if already complete
+    - cron: '0 2 * * *'
   workflow_dispatch:
     inputs:
       render_mode:
@@ -14,6 +16,11 @@ on:
         options:
           - gemini-auto
           - capcut-script
+      resume_only:
+        description: 'Skip scraping & script rewrite so existing cached Gemini clips match 100%'
+        required: false
+        default: false
+        type: boolean
       include_shorts:
         description: 'Render all 30 vertical 9:16 Shorts (reuses same voiceover clips — 0 extra quota)'
         required: false
@@ -41,12 +48,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check whether fresh scrape or auto-resume is needed
+        id: check_state
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const eventName = process.env.GITHUB_EVENT_NAME || '';
+            const schedule = '${{ github.event.schedule }}';
+            const resumeInput = '${{ github.event.inputs.resume_only }}' === 'true';
+            let batch = [];
+            let manifest = null;
+            try { batch = JSON.parse(fs.readFileSync('data/current_batch.json', 'utf8')); } catch {}
+            try { manifest = JSON.parse(fs.readFileSync('data/voiceover_manifest.json', 'utf8')); } catch {}
+            const hasBatch = Array.isArray(batch) && batch.length > 0;
+            const clipCount = Object.keys(manifest?.clips ?? {}).length;
+            const isComplete = Boolean(manifest?.complete) && clipCount > 0;
+            const needsResume = hasBatch && !isComplete;
+            const isDailyCron = eventName === 'schedule' && schedule === '0 2 * * *';
+            const shouldRun = isDailyCron ? needsResume : true;
+            const runScrape = isDailyCron ? false : !resumeInput;
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'should_run=' + shouldRun + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'run_scrape=' + runScrape + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'needs_resume=' + needsResume + '\n');
+            console.log({ eventName, schedule, isDailyCron, hasBatch, clipCount, isComplete, needsResume, shouldRun, runScrape });
+          "
+
       - name: Setup Node.js 20
+        if: steps.check_state.outputs.should_run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Restore cached Gemini voiceover WAV clips (saves free quota & enables resume)
+        if: steps.check_state.outputs.should_run == 'true'
         uses: actions/cache/restore@v4
         with:
           path: public/audio-cache
@@ -55,23 +89,29 @@ jobs:
             voiceover-cache-
 
       - name: Install Node dependencies & scraper packages
+        if: steps.check_state.outputs.should_run == 'true'
         run: |
           npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps playwright pdf-parse@1.1.1
+          if [ "${{ steps.check_state.outputs.run_scrape }}" = "true" ]; then
+            npm install --no-save --legacy-peer-deps playwright pdf-parse@1.1.1
+          fi
 
       - name: Install Playwright Chromium
+        if: steps.check_state.outputs.should_run == 'true' && steps.check_state.outputs.run_scrape == 'true'
         run: npx playwright install chromium --with-deps
 
       - name: Run scrapers and deduplicate listings
+        if: steps.check_state.outputs.should_run == 'true' && steps.check_state.outputs.run_scrape == 'true'
         run: npm run scrape
 
       - name: Generate Taglish narration scripts (free Gemini tier or built-in template)
+        if: steps.check_state.outputs.should_run == 'true' && steps.check_state.outputs.run_scrape == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run generate-scripts
 
       - name: Export optional CapCut SRT script (manual mode only)
-        if: ${{ github.event.inputs.render_mode == 'capcut-script' }}
+        if: steps.check_state.outputs.should_run == 'true' && github.event.inputs.render_mode == 'capcut-script'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -79,13 +119,13 @@ jobs:
         run: npm run export-capcut
 
       - name: Install FFmpeg, zip & Remotion renderer
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg zip
           npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer @remotion/bundler music-metadata googleapis
 
       - name: Generate per-slide voiceover WAVs (pure Gemini TTS — zero robotic Edge-TTS)
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TTS_MODEL: gemini-3.8-flash-lite-tts
@@ -98,26 +138,26 @@ jobs:
           npm run generate-ambient
 
       - name: Save Gemini voiceover cache (preserves partial progress even on quota pause)
-        if: always() && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && hashFiles('public/audio-cache/*.wav') != ''
+        if: always() && steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && hashFiles('public/audio-cache/*.wav') != ''
         uses: actions/cache/save@v4
         with:
           path: public/audio-cache
           key: voiceover-cache-${{ hashFiles('data/current_batch.json') }}-${{ github.run_id }}
 
       - name: Render full 16:9 weekly broadcast video (720p @ 24fps)
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         run: |
           mkdir -p out
           npx remotion render src/remotion/index.ts MainVideo out/foreclosed-weekly.mp4 --concurrency=2
 
       - name: Render all 30 vertical 9:16 Shorts & zip archive
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && (github.event.inputs.include_shorts != false) }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' && (github.event.inputs.include_shorts != false)
         env:
           REMOTION_CONCURRENCY: '2'
         run: npm run render-shorts
 
       - name: Upload backup artifacts (full video + Shorts pack)
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         uses: actions/upload-artifact@v4
         with:
           name: foreclosed-weekly-and-shorts
@@ -127,7 +167,7 @@ jobs:
           retention-days: 14
 
       - name: Publish free download links & notify Discord
-        if: ${{ (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto' }}
+        if: steps.check_state.outputs.should_run == 'true' && (github.event.inputs.render_mode || 'gemini-auto') == 'gemini-auto'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -140,14 +180,17 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: npm run upload
 
-      - name: Commit updated batch & voiceover manifest back to repository
+      - name: Commit updated batch & voiceover manifest (even on partial quota pause)
+        if: always() && steps.check_state.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/seen_ids.json data/current_batch.json data/voiceover_manifest.json
+          for f in data/seen_ids.json data/current_batch.json data/voiceover_manifest.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --staged --quiet; then
             echo "No state changes to commit."
           else
-            git commit -m "chore(data): update weekly batch & exact audio manifest [skip ci]"
+            git commit -m "chore(data): checkpoint batch & voiceover manifest [skip ci]"
             git push
           fi
