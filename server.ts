@@ -33,7 +33,6 @@ const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
 
 const ALLOWED_PIPELINE_FILES = [
   '.github/workflows/auto-generate-video.yml',
-  '.github/workflows/render-capcut-video.yml',
   'audio-inbox/README.md',
   'src/scraper/types.ts',
   'src/scraper/pagibig.ts',
