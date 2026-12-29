@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T01:11:02.914Z",
+  "generatedAt": "2026-12-29T02:15:01.911Z",
   "fps": 24,
   "voice": "Kore",
   "model": "gemini-3.8-flash-lite-tts",
@@ -11,68 +11,68 @@
   "mode": "single-call",
   "apiCallsUsed": 1,
   "clips": {
-    "reel-01-mon": {
-      "key": "reel-01-mon",
+    "case-01-lowest-bid": {
+      "key": "case-01-lowest-bid",
       "kind": "property",
-      "audioPath": "audio/reel-01-mon.wav",
-      "durationSeconds": 87.33,
-      "durationInFrames": 2117,
+      "audioPath": "audio/case-01-lowest-bid.wav",
+      "durationSeconds": 97.76,
+      "durationInFrames": 2367,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, pero isa lang ang pinili namin para sa spotlight. Rowhouse sa San Jose del Monte, Bulacan, pinakamurang entry na nakita namin sa Pag-IBIG. Bili o Pass? Walang fake house photo dito, guys. Aerial view at official listing records lang ang gamit namin kasi walang actual interior photo na nilabas. Transparent tayo mula umpisa. Kung gusto mong makita ang exact street at neighborhood vibe, kailangan mo talagang i-verify nang personal. Heto ang totoong resibo. Minimum bid nasa 680,000 pesos. Lot area ay 40 square meters at floor area ay 32 square meters. Lumalabas na 21,250 pesos per square meter batay sa floor area. Hindi biro ang numerong ito para sa Luzon corridor malapit sa Metro Manila. Reality check muna tayo sa math. Ang estimated market value ay nasa 980,000 pesos, kaya may 31 percent discount ka agad. Kung ipapasok sa 20 year term, nasa 4,056 pesos per month lang ang estimated amortization. Pero heto ang catch. As-is, where-is ito. Kahit unoccupied sa papel, i-verify pa rin kung may naiwang sira, unpaid amilyar, o HOA dues. Hanggang January 18, 2027 ang deadline ng bidding. Mag-audit muna bago tumalon. Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number one, pinakamurang entry sa batch na ito. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon area ang House and Lot na ito, at sa raw record nakatag lang ang petsang January 15, 2027 kaya kailangan pang i-verify ang eksaktong barangay at street. Heto ang resibo. Minimum bid ay 264,000 pesos lang. Lot area ay 220 square meters, pero wala pang nakalistang floor area. Lumalabas na 1,200 pesos lang bawat square meter. Ngayon, reality check math tayo. Sa 20-year financing, ang estimated monthly amortization ay nasa 1,575 pesos lang, halos presyo ng isang grocery run. Pero huwag agad masilaw dahil walang nakalistang market value estimate sa record, kaya hindi natin dapat hulaan ang totoong discount hangga't hindi natin nache-check ang comps sa paligid. Ito ang catch. As-Is Where-Is ang bentahan, unknown ang occupancy status, at puwedeng may unpaid real property taxes o HOA dues na sasagutin ng buyer. Kailangan ding i-confirm ang final bidding deadline bago mag-prepare ng pondo. Ikaw, sa ganitong halaga at risk, sulit ba? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-02-tue": {
-      "key": "reel-02-tue",
+    "case-02-biggest-discount": {
+      "key": "case-02-biggest-discount",
       "kind": "property",
-      "audioPath": "audio/reel-02-tue.wav",
-      "durationSeconds": 90.72,
-      "durationInFrames": 2198,
+      "audioPath": "audio/case-02-biggest-discount.wav",
+      "durationSeconds": 73.16,
+      "durationInFrames": 1777,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, at isa lang ang nakapasok sa spotlight natin. House and lot sa Tanza, Cavite mula sa Pag-IBIG na may malaking discount sa papel. Bili o Pass? Ulit, walang AI o stock house photo dito. Aerial view at official listing records lang ang basehan natin dahil walang totoong picture na binigay. Mahalagang malinaw yan kaya kailangan pa rin ng actual site visit sa lugar. Tingnan natin ang mga resibo. Minimum bid ay 1,080,000 pesos. Lot area nasa 45 square meters habang floor area ay 42 square meters. Pag kinuwenta base sa floor area, pumapatak itong 25,714 pesos per square meter. Competitive ito para sa lumalagong bahagi ng Cavite sa Luzon. Ngayon, reality check sa presyo. Ang estimated market value ay 1,520,000 pesos, ibig sabihin may 29 percent discount ka kumpara sa market. Sa 20 year payment estimate, nasa 6,442 pesos per month lang ang monthly amortization. Pero huwag padalos-dalos. As-is, where-is ang bentahan. Kahit unoccupied sa official record, posibleng may repair costs, unpaid real property tax, o HOA dues na sasagutin ng buyer. Deadline ng bidding ay January 19, 2027. Worth it ba o risky? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang may totoong photo, pero isa lang ang iimbestigahan natin. Case number two, ang tinaguriang malaking discount pick. Bili o Pass? Silipin mo ang actual listing photo galing sa ForeclosurePH. Nasa Visayas ang House and Lot na ito, at sa batch tag nakalagay lang ang January 15, 2027 kaya kailangan pang kumpirmahin ang eksaktong lungsod at barangay. Ilabas ang resibo. Minimum bid ay 1,341,400 pesos. Lot area ay 35 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,326 pesos bawat square meter. Reality check math tayo. Sa 20-year financing estimate, nasa 8,001 pesos ang estimated monthly amortization. Pero heto ang matalinong tanong: malaking discount nga ba talaga? Walang nakalistang market value estimate sa record, kaya bago ka maniwala sa label, ikumpara muna ang presyo ng mga katabing bahay sa lugar. Ang honest catch natin: As-Is Where-Is ang bentahan, unknown ang occupancy status, at maaaring may lumang amilyar o HOA dues na sasaluhin mo. Wala ring confirmed bidding deadline sa summary, kaya huwag munang maglabas ng bid deposit nang walang beripikasyon. Sulit bang habulin o masyadong malabo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-03-wed": {
-      "key": "reel-03-wed",
+    "case-03-ready-to-move": {
+      "key": "case-03-ready-to-move",
       "kind": "property",
-      "audioPath": "audio/reel-03-wed.wav",
-      "durationSeconds": 104.2,
-      "durationInFrames": 2522,
+      "audioPath": "audio/case-03-ready-to-move.wav",
+      "durationSeconds": 68.13,
+      "durationInFrames": 1656,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, pero isa ang standout na unoccupied pick natin. House and lot sa General Trias, Cavite galing sa Pag-IBIG. Bili o Pass? Para malinaw agad, wala kaming totoong interior photo dito kaya hindi kami maglalagay ng pekeng bahay. Aerial view at official listing records lang ang pinapakita namin. Honest reporting lang tayo, kaya dapat mo pa ring i-ocular inspection ang street at actual unit. Silipin natin ang resibo. Minimum bid nasa 1,460,000 pesos. Maluwag ang lote sa 64 square meters at ang floor area ay 50 square meters. Pumapatak itong 29,200 pesos per square meter batay sa floor area. Magandang sukat ito sa Cavite, Luzon. Heto ang reality check sa numbers. Ang estimated market value ay 2,050,000 pesos, kaya may 29 percent discount ka kumpara sa bentahan sa paligid. Kung idadaan sa 20 year term, nasa 8,708 pesos per month lang ang estimated amortization. Ngunit huwag makalimot sa red flags. As-is, where-is ang kondisyon. Unoccupied man ito ayon sa records, i-check pa rin ang structural condition, tubig, kuryente, unpaid taxes, at HOA dues. Ang deadline ng bid ay January 19, 2027. Solid na entry ba ito? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang bubusisiin natin. Case number three, ang unoccupied pick candidate. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, pero sa raw record ang tag lang ay January 15, 2027 kaya kailangan pang kunin ang eksaktong address at subdivision. Heto ang resibo. Minimum bid ay 1,914,700 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Lumalabas na 53,186 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 11,420 pesos kada buwan. Walang nakalistang market value estimate sa summary, kaya hindi natin masabi kung gaano kalaki ang discount kumpara sa ibang unit sa paligid. Mag-research muna ng comps bago mag-bid. At heto ang malaking red flag na hindi sinasabi ng iba. Kahit nakalabel ito bilang unoccupied pick, sa mismong record ay unknown ang occupancy status. Huwag magtiwala sa label lang. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. I-audit mo nang personal bago sumugal. Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-04-thu": {
-      "key": "reel-04-thu",
+    "case-04-condo-steal": {
+      "key": "case-04-condo-steal",
       "kind": "property",
-      "audioPath": "audio/reel-04-thu.wav",
-      "durationSeconds": 102.35,
-      "durationInFrames": 2477,
+      "audioPath": "audio/case-04-condo-steal.wav",
+      "durationSeconds": 85.36,
+      "durationInFrames": 2069,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, at isa lang ang binusisi namin para sa condo steal. Condominium unit sa Pasig, Metro Manila galing sa BPI. Bili o Pass? Heads up muna, walang actual unit photo na kasama sa listing. Aerial view ng building location at official bank records lang ang gagamitin natin dito, walang fake condo staging. Kung seryoso kang mag-bid, bisitahin muna ang mismong tower at building admin. Heto ang hard numbers mula sa resibo. Minimum bid ay nasa 5,120,000 pesos. Floor area ay 48 square meters, walang hiwalay na lot area dahil condo unit ito. Lumalabas na 106,667 pesos per square meter ang entry price mo sa gitna ng Metro Manila. Reality check tayo sa presyo. Ang estimated market value ay nasa 6,700,000 pesos, kaya may 24 percent discount ka sa papel. Sa 20 year payment estimate, papalo ito sa humigit-kumulang 30,539 pesos per month ang amortization. Pero heto ang totoong catch. Bank foreclosed at as-is, where-is ito. Unoccupied man sa record, madalas may malalaking backlogs sa condo dues, unpaid real property tax, o renovations. Hanggang January 25, 2027 ang deadline ng bidding. Steal ba sa Pasig o mabigat pa rin? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasailalim natin sa audit. Case number four, ang condo steal slot. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, at sa batch summary ay January 15, 2027 lang ang nakalagay kaya kailangan pang beripikahin ang eksaktong lokasyon at proyekto. Diretso sa resibo. Minimum bid ay 1,984,400 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Ang price per square meter ay nasa 55,122 pesos. Reality check math naman. Sa 20-year financing estimate, ang monthly amortization ay pumapatak sa 11,836 pesos. Walang nakalistang market value estimate sa record, kaya walang siguradong porsyento ng discount hangga't hindi natin kinukumpara ang bentahan sa mismong lugar. Heto ang matinding catch. Kahit condo steal ang tag nito sa ating shortlist, House and Lot ang nakalagay na property type sa mismong listing source! Malaking babala iyan para i-check muna ang titulo at klasipikasyon. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, posibleng may utang sa amilyar at HOA dues, at unconfirmed ang deadline. Pabor ka ba o duda? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-05-fri": {
-      "key": "reel-05-fri",
+    "case-05-lot-play": {
+      "key": "case-05-lot-play",
       "kind": "property",
-      "audioPath": "audio/reel-05-fri.wav",
-      "durationSeconds": 85.44,
-      "durationInFrames": 2072,
+      "audioPath": "audio/case-05-lot-play.wav",
+      "durationSeconds": 90.07,
+      "durationInFrames": 2183,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, pero isa ang malaking lot investment na lumabas sa Visayas. Single detached house sa Cebu City, Cebu mula sa SecurityBank. Bili o Pass? Umpisa pa lang, tapat tayo. Walang real house photo na kasama kaya hindi kami magpapakita ng pekeng bahay. Aerial view at official bank receipt records lang ang hawak natin. Kaya kung taga-Cebu ka o investor, kailangan ng actual on-site verification bago maglabas ng pera. Ito ang totoong resibo. Minimum bid ay 6,850,000 pesos. Malawak ang lupa sa 180 square meters at 145 square meters naman ang floor area. Pumapatak itong 47,241 pesos per square meter batay sa floor area. Malaking bagay ang cut ng lote kung long-term land value ang habol mo. Reality check sa math. Ang estimated market value ay nasa 9,100,000 pesos, kaya may 25 percent discount ka agad. Kung ipapasok sa 20 year term, estimated monthly amortization ay nasa 40,857 pesos. Pero huwag balewalain ang catch. As-is, where-is ang bentahan sa bangko. Kahit unoccupied sa papel, i-audit ang actual structure, title status, unpaid taxes, at HOA dues kung mayroon. Deadline ng bidding ay January 27, 2027. Worth the investment ba ito? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang hihimayin natin. Case number five, ang lot investment pick. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, pero gaya ng ibang record, January 15, 2027 lang ang nakalagay na tag kaya kailangan pang alamin ang eksaktong lungsod at street. Heto ang resibo. Minimum bid ay 2,249,200 pesos. Lot area ay 59 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,122 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 13,416 pesos kada buwan. Walang nakalistang market value estimate sa source, kaya hindi tayo puwedeng umasa sa hula para sukatin ang discount. I-check muna ang zonal value at recent sales sa paligid. Ito ang honest catch. Lot investment ang angle nito, pero House and Lot ang klasipikasyon kahit walang nakalistang floor area. Kaya tanungin muna: may pakinabang pa ba ang istruktura, o lupa lang talaga ang binabayaran mo? As-Is Where-Is ito, unknown ang occupancy, posibleng may unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Smart buy ba o skip? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-06-sat": {
-      "key": "reel-06-sat",
+    "case-06-metro-pick": {
+      "key": "case-06-metro-pick",
       "kind": "property",
-      "audioPath": "audio/reel-06-sat.wav",
-      "durationSeconds": 83.9,
-      "durationInFrames": 2034,
+      "audioPath": "audio/case-06-metro-pick.wav",
+      "durationSeconds": 115.34,
+      "durationInFrames": 2789,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, at isa ang Metro Manila pick natin ngayong Sabado. Townhouse sa Quezon City mula sa BDO. Bili o Pass? Walang sugarcoating dito. Hindi kami gumagamit ng fake house photos dahil walang totoong picture na inilabas ang bangko. Aerial view at official listing records lang ang basehan natin ngayon. Kung naghahanap ka ng tirahan sa Quezon City, mandatory ang actual inspection ng kalye at katabing bahay. Tingnan natin ang resibo. Minimum bid ay 4,650,000 pesos. Lot area nasa 58 square meters at ang floor area ay 96 square meters. Lumalabas na 48,438 pesos per square meter batay sa floor area. Hindi biro ang presyong ito sa gitna ng Quezon City, Metro Manila. Reality check sa totoong numero. Ang estimated market value ay 5,950,000 pesos, kaya may 22 percent discount ka sa papel. Sa 20 year payment estimate, nasa 27,735 pesos per month ang amortization. Pero heto ang dapat bantayan. As-is, where-is ang transaksyon. Unoccupied man ito sa bank listing, i-verify pa rin ang roof leaks, wiring, unpaid amilyar, at HOA dues bago pumirma. Deadline ng bidding ay January 22, 2027. Good deal ba sa QC? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang sasalain natin sa Bili o Pass. Case number six, ang Metro Manila pick. Tingnan mo itong totoong listing photo galing sa ForeclosurePH. Nasa Metro Manila ang House and Lot na ito, at sa raw tag ay January 15, 2027 lang ang nakalagay kaya kailangan pang i-verify ang eksaktong city at barangay. Ilabas ang resibo. Minimum bid ay 2,375,100 pesos. Lot area ay 22.95 square meters lang, at wala pang nakalistang floor area. Malaking numero ito: 103,490 pesos kada square meter! Reality check math tayo. Sa 20-year financing estimate, nasa 14,166 pesos ang monthly amortization. Pero dahil walang nakalistang market value estimate sa record, hindi natin mapatunayan agad kung steal ito o mahal na sa lokasyong iyan. Ito ang honest catch. Maliit ang 22.95 square meters na lote para sa halos 2.4 million pesos, at hindi pa malinaw ang kondisyon ng loob o access sa kalsada. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, may risk ng unpaid taxes o HOA dues, at kailangan pang i-confirm ang bidding deadline. Mahal o sulit sa Metro Manila? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "reel-07-sun": {
-      "key": "reel-07-sun",
+    "case-07-red-flag-audit": {
+      "key": "case-07-red-flag-audit",
       "kind": "property",
-      "audioPath": "audio/reel-07-sun.wav",
-      "durationSeconds": 90.48,
-      "durationInFrames": 2192,
+      "audioPath": "audio/case-07-red-flag-audit.wav",
+      "durationSeconds": 93.14,
+      "durationInFrames": 2256,
       "engine": "gemini-tts",
-      "text": "Sa 30 scanned listings ngayong linggo, zero ang photo-verified, at ngayon ay isang red-flag audit ang hihimayin natin. Bungalow sa Malolos, Bulacan mula sa Pag-IBIG. Bili o Pass? Walang fake house photo dito, puro facts lang. Aerial view at official listing records lang ang gamit namin kasi walang real interior photo na nilabas. Pero kahit sa papel pa lang, may malaking warning na kailangan mong makita agad. Heto muna ang resibo. Minimum bid ay 2,180,000 pesos. Malaki ang lote sa 120 square meters at 72 square meters ang floor area. Pumapatak itong 30,278 pesos per square meter batay sa floor area. Magandang sukat para sa isang bungalow sa Luzon. Reality check sa math. Ang estimated market value ay 2,950,000 pesos, kaya may 26 percent discount ka sa papel. Kung ipapasok sa 20 year term, estimated monthly amortization ay nasa 13,003 pesos lang. Pero heto ang malaking red flag. Occupied ang status nito. Ibig sabihin, ikaw ang mag-aasikaso ng maayos na negotiation o legal process para ma-turnover ang bahay. Bukod diyan, as-is, where-is ito, kaya i-check ang unpaid amilyar, HOA dues, at sira. Deadline ay January 18, 2027. Kaya mo ba ang stress ng occupied property? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number seven, ang red-flag audit natin. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, at January 15, 2027 lang ang nakalagay na tag kaya kailangan pang kunin ang eksaktong address. Heto ang resibo. Minimum bid ay 401,400 pesos lang. Lot area ay 32 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 12,544 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, nasa 2,394 pesos lang ang hulog kada buwan, mas mura pa sa maraming upa. Pero walang nakalistang market value estimate sa record, kaya huwag munang mag-compute ng malaking kita o discount. Ngayon, heto ang mabigat na red flag. Malinaw na nakalagay sa listing na OCCUPIED ito! Ibig sabihin, may nakatira pang occupants kaya posibleng gumastos ka pa ng oras at legal fees para ma-turn over. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Kaya mo ba ang sakit ng ulo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     }
   }
 }
