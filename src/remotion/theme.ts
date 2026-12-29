@@ -29,6 +29,8 @@ export const SOURCE_META: Record<
   BDO: { label: 'BDO Unibank', color: '#7FA6D6', shortLabel: 'BDO' },
   BPI: { label: 'BPI Buena Mano', color: '#D17A76', shortLabel: 'BPI' },
   SecurityBank: { label: 'Security Bank', color: '#B4BBD0', shortLabel: 'Security Bank' },
+  PSBank: { label: 'PSBank Properties', color: '#2563EB', shortLabel: 'PSBank' },
+  ChinaBank: { label: 'China Bank Properties', color: '#DC2626', shortLabel: 'China Bank' },
   RCBC: { label: 'RCBC Properties', color: '#60A5FA', shortLabel: 'RCBC' },
   Metrobank: { label: 'Metrobank Acquired Assets', color: '#818CF8', shortLabel: 'Metrobank' },
   UnionBank: { label: 'UnionBank Properties', color: '#F59E0B', shortLabel: 'UnionBank' },

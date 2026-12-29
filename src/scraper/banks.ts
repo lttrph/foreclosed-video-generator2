@@ -386,9 +386,9 @@ function createGenericBankAdapter(opts: {
 export const bdoAdapter = createGenericBankAdapter({
   source: 'BDO',
   baseUrl: 'https://www.bdo.com.ph',
-  listUrl: 'https://www.bdo.com.ph/properties-for-sale',
+  listUrl: 'https://www.bdo.com.ph/personal/assets-for-sale/real-estate',
   prefix: 'BDO',
-  cardSelector: '.property-card, .listing-card, article[data-property-id]',
+  cardSelector: '.property-card, .listing-card, article[data-property-id], .search-result-item, .views-row',
   defaultType: 'House & Lot',
 });
 
@@ -397,7 +397,7 @@ export const bpiBuenaManoAdapter = createGenericBankAdapter({
   baseUrl: 'https://www.buenamano.ph',
   listUrl: 'https://www.buenamano.ph/properties',
   prefix: 'BPI',
-  cardSelector: '.property-item, .card-property, .bm-property-card',
+  cardSelector: '.property-item, .card-property, .bm-property-card, .property-card, article',
   defaultType: 'Residential Lot / House',
 });
 
@@ -406,8 +406,26 @@ export const securityBankAdapter = createGenericBankAdapter({
   baseUrl: 'https://www.securitybank.com',
   listUrl: 'https://www.securitybank.com/foreclosed-properties/',
   prefix: 'SBC',
-  cardSelector: '.foreclosed-item, .property-listing, article.property',
+  cardSelector: '.foreclosed-item, .property-listing, article.property, .property-card',
   defaultType: 'Condominium',
+});
+
+export const psbankAdapter = createGenericBankAdapter({
+  source: 'PSBank',
+  baseUrl: 'https://www.psbank.com.ph',
+  listUrl: 'https://www.psbank.com.ph/properties-for-sale/',
+  prefix: 'PSB',
+  cardSelector: '.property-card, .property-item, .listing-card, article.property, .card',
+  defaultType: 'House & Lot',
+});
+
+export const chinaBankAdapter = createGenericBankAdapter({
+  source: 'ChinaBank',
+  baseUrl: 'https://www.chinabank.ph',
+  listUrl: 'https://www.chinabank.ph/properties-for-sale',
+  prefix: 'CBC',
+  cardSelector: '.property-card, .property-item, .listing-card, article.property, .card',
+  defaultType: 'House & Lot',
 });
 
 export const rcbcAdapter = createGenericBankAdapter({
@@ -458,10 +476,12 @@ export const eastWestAdapter = createGenericBankAdapter({
 export const BANK_ADAPTERS: BankScraperAdapter[] = [
   bdoAdapter,
   bpiBuenaManoAdapter,
+  psbankAdapter,
+  unionBankAdapter,
   securityBankAdapter,
+  chinaBankAdapter,
   rcbcAdapter,
   metrobankAdapter,
-  unionBankAdapter,
   pnbAdapter,
   eastWestAdapter,
 ];

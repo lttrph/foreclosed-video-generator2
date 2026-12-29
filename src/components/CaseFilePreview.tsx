@@ -23,22 +23,6 @@ interface CaseFilePreviewProps {
   progress: number;
 }
 
-function getWordChunks(text: string, wordsPerChunk = 3): string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-  const chunks: string[] = [];
-  for (let i = 0; i < words.length; i += wordsPerChunk) {
-    chunks.push(words.slice(i, i + wordsPerChunk).join(' '));
-  }
-  if (chunks.length >= 2) {
-    const last = chunks[chunks.length - 1];
-    if (last.split(' ').length === 1) {
-      chunks[chunks.length - 2] = `${chunks[chunks.length - 2]} ${last}`;
-      chunks.pop();
-    }
-  }
-  return chunks;
-}
-
 function stampColorHex(color: ReelPlan['stampColor']): string {
   if (color === 'emerald') return '#10B981';
   if (color === 'amber') return '#F59E0B';
@@ -81,8 +65,6 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
   const ppsqm = getPricePerSqm(listing);
   const monthly = estimateMonthlyAmortization(listing.minimumBidPrice);
   const stampHex = stampColorHex(reel.stampColor);
-  const chunks = getWordChunks(reel.narrationScript, 3);
-  const activeCaption = chunks[Math.min(chunks.length - 1, Math.floor(p * chunks.length))] ?? '';
 
   const funnelCount =
     sp < 0.45
@@ -130,7 +112,9 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
       <div className="absolute top-5 left-4 right-4 flex items-center justify-between z-20">
         <div className="flex items-center gap-1.5">
           <span className="px-1.5 py-0.5 bg-red-500 text-white text-[10px] font-black tracking-widest rounded">
-            {reel.dayLabel}
+            {reel.dayLabel && !/^(MON|TUE|WED|THU|FRI|SAT|SUN)$/i.test(reel.dayLabel)
+              ? reel.dayLabel
+              : `CASE #${String((reel.dayIndex ?? 0) + 1).padStart(2, '0')}`}
           </span>
           <span className="text-[11px] font-extrabold tracking-wider">
             BILI O <span className="text-red-500">PASS?</span>
@@ -326,11 +310,11 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
             )}
 
             <div
-              className="absolute bottom-3 right-3 px-2.5 py-1 rounded text-[11px] font-black tracking-wider border-2 bg-black/90"
+              className="absolute top-[74px] right-3 px-2.5 py-1 rounded text-[10px] font-black tracking-wider border-2 bg-black/92"
               style={{
                 borderColor: stampHex,
                 color: stampHex,
-                transform: 'rotate(-8deg)',
+                transform: 'rotate(-7deg)',
               }}
             >
               {reel.stampLabel}
@@ -341,7 +325,7 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
 
       {/* Scene 4: Reality-Check Math */}
       {activeScene === 4 ? (
-        <div className="absolute inset-x-3.5 top-14 bottom-24 flex flex-col justify-center gap-3">
+        <div className="absolute inset-x-3.5 top-14 bottom-12 flex flex-col justify-center gap-3">
           <div>
             <div className="text-[9px] font-extrabold tracking-[0.18em] text-red-500">
               REALITY-CHECK MATH
@@ -411,7 +395,7 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
 
       {/* Scene 5: Verdict Stamp + Channel CTA */}
       {activeScene === 5 ? (
-        <div className="absolute inset-x-3.5 top-14 bottom-24 flex flex-col items-center justify-center text-center gap-3">
+        <div className="absolute inset-x-3.5 top-14 bottom-12 flex flex-col items-center justify-center text-center gap-3">
           <div
             className="border-4 border-red-500 px-4 py-2 rounded-md bg-black/85 shadow-[0_0_24px_rgba(239,68,68,0.45)]"
             style={{ transform: 'rotate(-6deg)' }}
@@ -441,14 +425,7 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
         </div>
       ) : null}
 
-      {/* Bold synced caption chunk */}
-      <div className="absolute left-3 right-3 bottom-9 flex justify-center z-30 pointer-events-none">
-        <div className="bg-black/90 border border-white/15 px-3 py-1.5 rounded-md text-xs font-black uppercase tracking-wide text-center leading-tight">
-          {activeCaption}
-        </div>
-      </div>
-
-      {/* Footer attribution */}
+      {/* Footer attribution (no unsynced bottom subtitle box) */}
       <div className="absolute bottom-2.5 left-4 right-4 flex justify-between text-[8px] text-white/50 tracking-wider">
         <span>{settings.brokerageName.toUpperCase()}</span>
         <span>VERIFY WITH {srcMeta.shortLabel.toUpperCase()}</span>

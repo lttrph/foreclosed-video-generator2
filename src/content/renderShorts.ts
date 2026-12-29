@@ -69,6 +69,11 @@ async function renderWeeklyReels(): Promise<void> {
   const listings = JSON.parse(batchRaw) as PropertyListing[];
   const reels = JSON.parse(reelsRaw) as ReelPlan[];
 
+  if (reels.length === 0) {
+    console.log('[Reels] 0 real-photo Reels queued. Skipping render cleanly (Excel master list is still ready).');
+    return;
+  }
+
   let settings: StudioSettings = { ...DEFAULT_STUDIO_SETTINGS };
   try {
     const sRaw = await fs.readFile(SETTINGS_PATH, 'utf-8');
@@ -89,7 +94,7 @@ async function renderWeeklyReels(): Promise<void> {
   const includeSfx = await fileExists(path.resolve(ROOT, 'public', 'audio', 'sfx-slam.wav'));
 
   const { bundle, renderMedia, selectComposition } = await loadRemotionHelpers();
-  console.log(`[Reels] Bundling Remotion project once for ${reels.length} BILI O PASS Reels (720x1280 @ 24fps)...`);
+  console.log(`[Reels] Bundling Remotion project once for ${reels.length} evergreen REAL-PHOTO Reels (720x1280 @ 24fps)...`);
   const bundleLocation = await bundle({ entryPoint: REMOTION_ENTRY });
 
   const concurrency = Number.parseInt(process.env.REMOTION_CONCURRENCY || '2', 10);
@@ -98,7 +103,7 @@ async function renderWeeklyReels(): Promise<void> {
   for (let i = 0; i < reels.length; i += 1) {
     const reel = reels[i];
     const citySlug = slugify(reel.listing.location.city);
-    const outName = `day-${String(i + 1).padStart(2, '0')}-${reel.dayLabel.toLowerCase()}-${citySlug}.mp4`;
+    const outName = `case-${String(i + 1).padStart(2, '0')}-${citySlug}.mp4`;
     const outPath = path.join(REELS_DIR, outName);
 
     const matchedClip = manifest?.clips?.[reel.id];

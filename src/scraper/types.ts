@@ -3,6 +3,8 @@ export type PropertySource =
   | 'BDO'
   | 'BPI'
   | 'SecurityBank'
+  | 'PSBank'
+  | 'ChinaBank'
   | 'RCBC'
   | 'Metrobank'
   | 'UnionBank'

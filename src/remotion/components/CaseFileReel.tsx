@@ -55,22 +55,6 @@ function toMediaSrc(raw: string): string {
   return staticFile(raw.replace(/^\/+/, ''));
 }
 
-function getWordChunks(text: string, wordsPerChunk = 3): string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-  const chunks: string[] = [];
-  for (let i = 0; i < words.length; i += wordsPerChunk) {
-    chunks.push(words.slice(i, i + wordsPerChunk).join(' '));
-  }
-  if (chunks.length >= 2) {
-    const last = chunks[chunks.length - 1];
-    if (last.split(' ').length === 1) {
-      chunks[chunks.length - 2] = `${chunks[chunks.length - 2]} ${last}`;
-      chunks.pop();
-    }
-  }
-  return chunks;
-}
-
 function getStampHex(color: ReelPlan['stampColor']): string {
   if (color === 'emerald') return CASE_THEME.emerald;
   if (color === 'amber') return CASE_THEME.amber;
@@ -336,13 +320,6 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
             ? (frame - s3End) / Math.max(1, s4End - s3End)
             : (frame - s4End) / Math.max(1, durationInFrames - s4End);
 
-  // Word-by-word punchy captions
-  const captionChunks = getWordChunks(reel.narrationScript, 3);
-  const activeCaption =
-    captionChunks[
-      Math.min(captionChunks.length - 1, Math.floor(p * captionChunks.length))
-    ] ?? '';
-
   const stampSpring = spring({
     frame: Math.max(0, activeScene === 3 ? frame - s2End - 18 : activeScene === 5 ? frame - s4End - 6 : 0),
     fps,
@@ -436,7 +413,9 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
               borderRadius: 4,
             }}
           >
-            {reel.dayLabel}
+            {reel.dayLabel && !/^(MON|TUE|WED|THU|FRI|SAT|SUN)$/i.test(reel.dayLabel)
+              ? reel.dayLabel
+              : `CASE #${String((reel.dayIndex ?? 0) + 1).padStart(2, '0')}`}
           </div>
           <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '0.08em' }}>
             BILI O <span style={{ color: CASE_THEME.crimson }}>PASS?</span>
@@ -797,23 +776,23 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
               </>
             )}
 
-            {/* Heavy Slammed Rubber Stamp */}
+            {/* Heavy Slammed Rubber Stamp (positioned cleanly above price/details so zero overlap) */}
             <div
               style={{
                 position: 'absolute',
-                bottom: 28,
-                right: 24,
-                transform: `rotate(-8deg) scale(${interpolate(stampSpring, [0, 1], [2.4, 1]).toFixed(3)})`,
+                top: hasReceipt ? 28 : 138,
+                right: 26,
+                transform: `rotate(-7deg) scale(${interpolate(stampSpring, [0, 1], [2.2, 1]).toFixed(3)})`,
                 opacity: interpolate(stampSpring, [0, 0.25, 1], [0, 1, 1]),
-                border: `5px solid ${stampHex}`,
+                border: `4px solid ${stampHex}`,
                 color: stampHex,
-                backgroundColor: 'rgba(10,11,14,0.88)',
-                padding: '10px 20px',
+                backgroundColor: 'rgba(10,11,14,0.92)',
+                padding: '9px 18px',
                 borderRadius: 6,
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: 900,
                 letterSpacing: '0.1em',
-                boxShadow: `0 12px 34px rgba(0,0,0,0.65)`,
+                boxShadow: '0 12px 34px rgba(0,0,0,0.65)',
               }}
             >
               {reel.stampLabel}
@@ -827,7 +806,7 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
         <div
           style={{
             position: 'absolute',
-            inset: '115px 34px 240px',
+            inset: '115px 34px 120px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
@@ -963,7 +942,7 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
         <div
           style={{
             position: 'absolute',
-            inset: '115px 34px 230px',
+            inset: '115px 34px 115px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -1047,44 +1026,11 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
         </div>
       ) : null}
 
-      {/* Word-by-Word Punchy Taglish Captions */}
+      {/* Subtle channel watermark footer (no unsynced bottom subtitle box) */}
       <div
         style={{
           position: 'absolute',
-          left: 34,
-          right: 34,
-          bottom: 84,
-          display: 'flex',
-          justifyContent: 'center',
-          pointerEvents: 'none',
-          zIndex: 30,
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: 'rgba(7, 8, 11, 0.88)',
-            border: '1px solid rgba(255,255,255,0.18)',
-            padding: '12px 24px',
-            borderRadius: 10,
-            fontSize: 34,
-            fontWeight: 900,
-            lineHeight: 1.15,
-            textAlign: 'center',
-            textTransform: 'uppercase',
-            letterSpacing: '0.02em',
-            color: '#FFFFFF',
-            textShadow: '0 3px 12px rgba(0,0,0,0.85)',
-          }}
-        >
-          {activeCaption}
-        </div>
-      </div>
-
-      {/* Subtle channel watermark footer */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 28,
+          bottom: 30,
           left: 34,
           right: 34,
           display: 'flex',

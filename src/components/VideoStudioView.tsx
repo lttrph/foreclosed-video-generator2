@@ -458,7 +458,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 
   const handleBuildWeeklyReels = async () => {
     setIsBuildingReels(true);
-    setAudioStatusMsg('Selecting 7 daily BILI O PASS? Case-File Reels & writing Taglish scripts…');
+    setAudioStatusMsg('Filtering listings with real house photos & building evergreen Case-File Reels…');
     try {
       const res = await fetch('/api/reels/generate', { method: 'POST' });
       const body = (await res.json().catch(() => ({}))) as {
@@ -466,14 +466,18 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
         reels?: ReelPlan[];
       };
       if (!res.ok) {
-        setAudioStatusMsg(body.error || 'Could not build weekly Reels.');
+        setAudioStatusMsg(body.error || 'Could not build Reels.');
         return;
       }
       if (body.reels) {
         setWeeklyReels(body.reels);
         setReelIndex(0);
         setCurrentFrame(0);
-        setAudioStatusMsg(`Built ${body.reels.length} daily Case-File Reels (Mon–Sun). Ready for 1-call Gemini TTS!`);
+        setAudioStatusMsg(
+          body.reels.length > 0
+            ? `Built ${body.reels.length} photo-verified Case-File Reels (evergreen, no day labels). Ready for 1-call Gemini TTS!`
+            : '0 photo-verified Reels built — no listings in the current batch had verified real house photos. Download the Excel tracker or run the GitHub scraper.',
+        );
       }
     } catch (err) {
       setAudioStatusMsg((err as Error).message);
@@ -487,7 +491,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     const isReels = formatMode === 'reels';
     setAudioStatusMsg(
       isReels
-        ? 'Generating all 7 daily Reels in 1 pure Gemini TTS call & splitting on pauses…'
+        ? 'Generating all photo-verified Reels in 1 pure Gemini TTS call & splitting on pauses…'
         : 'Generating full pure Gemini TTS voiceover in 1 call & syncing clips…',
     );
     try {
@@ -618,7 +622,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
             }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            7 Weekly Reels (9:16)
+            Photo Reels (9:16)
           </button>
           <button
             type="button"
@@ -640,6 +644,14 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/export/excel"
+            download="PH-Foreclosed-Master-List.xlsx"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download Excel (.xlsx)
+          </a>
           <button
             type="button"
             onClick={() => void handleBuildWeeklyReels()}
@@ -647,19 +659,19 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            {isBuildingReels ? 'Building Reels…' : 'Rebuild 7 Reels'}
+            {isBuildingReels ? 'Building Reels…' : 'Rebuild Reels'}
           </button>
           <button
             type="button"
             onClick={() => void handleGenerateVoiceover()}
-            disabled={isGeneratingAudio}
+            disabled={isGeneratingAudio || (formatMode === 'reels' && weeklyReels.length === 0)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Mic className="w-3.5 h-3.5" />
             {isGeneratingAudio
               ? 'Generating (1 Call)…'
               : formatMode === 'reels'
-                ? 'Generate 7-Reel Voice (1 Call)'
+                ? 'Generate Voice (1 Call)'
                 : 'Generate Synced Voiceover'}
           </button>
           {clipCount > 0 ? (
@@ -726,12 +738,12 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="border border-dashed border-slate-300 bg-white rounded-xl p-10 text-center space-y-3 max-w-sm">
+                <div className="border border-dashed border-slate-300 bg-white rounded-xl p-10 text-center space-y-3 max-w-md">
                   <div className="text-sm font-semibold text-slate-800">
-                    No weekly Reels built yet
+                    No photo-verified Reels available yet
                   </div>
-                  <p className="text-xs text-slate-500">
-                    Click &ldquo;Rebuild 7 Reels&rdquo; to select Mon–Sun BILI O PASS? Case-Files from your batch.
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    No Reels generated — zero listings in the current batch had verified real house photos. Push to GitHub and run the scraper (10 PH banks) to collect photo-backed listings, or download the full Excel tracker above.
                   </p>
                 </div>
               )}

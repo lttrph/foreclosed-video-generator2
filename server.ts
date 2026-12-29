@@ -21,6 +21,7 @@ import {
 } from './src/utils/discordNotifier.ts';
 import { buildCapCutScriptPackage } from './src/content/capcutScript.ts';
 import { buildWeeklyReels } from './src/content/caseFileBuilder.ts';
+import { generateMasterExcel } from './src/content/excelExporter.ts';
 import {
   generateAllVoiceoverClips,
   generateWeeklyReelsVoiceover,
@@ -43,6 +44,7 @@ const ALLOWED_PIPELINE_FILES = [
   'src/scraper/index.ts',
   'src/content/scriptGenerator.ts',
   'src/content/caseFileBuilder.ts',
+  'src/content/excelExporter.ts',
   'src/content/capcutScript.ts',
   'src/content/exportCapCutScript.ts',
   'src/content/alignVoiceover.ts',
@@ -79,6 +81,8 @@ const VALID_SOURCES: PropertySource[] = [
   'BDO',
   'BPI',
   'SecurityBank',
+  'PSBank',
+  'ChinaBank',
   'RCBC',
   'Metrobank',
   'UnionBank',
@@ -745,6 +749,15 @@ async function createApp() {
       res.setHeader('Content-Type', 'application/x-subrip; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="capcut_script.srt"');
       res.send(`${pkg.srtText}\n`);
+      return;
+    }
+    if (target === 'excel') {
+      try {
+        const result = await generateMasterExcel();
+        res.download(result.path, 'PH-Foreclosed-Master-List.xlsx');
+      } catch (err) {
+        res.status(500).json({ error: (err as Error).message || 'Failed to generate Excel workbook.' });
+      }
       return;
     }
     res.status(404).json({ error: 'Unknown export target.' });

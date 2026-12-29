@@ -15,6 +15,8 @@ export interface DiscordAlertPayload {
   webhookUrl: string;
   listings: PropertyListing[];
   videoUrl?: string;
+  excelUrl?: string;
+  reelsCount?: number;
   visualMode?: 'safe-cards' | 'downloaded-photos';
   titleOverride?: string;
   fps?: number;
@@ -47,6 +49,8 @@ export async function sendDiscordVideoAlert(
     webhookUrl,
     listings,
     videoUrl,
+    excelUrl,
+    reelsCount,
     visualMode = 'safe-cards',
     titleOverride,
     fps = 24,
@@ -70,19 +74,41 @@ export async function sendDiscordVideoAlert(
       : 0;
   const kit = buildPublishingUploadKit(listings, settings, fps);
 
-  const videoLinkField = videoUrl
-    ? `[Download Weekly MP4 Video](${videoUrl})`
-    : 'No remote MP4 URL attached (preview/test mode — check GitHub Actions Release/Artifact).';
+  const linkLines: string[] = [];
+  if (excelUrl) {
+    linkLines.push(`**[Download Master Excel List (.xlsx)](${excelUrl})**`);
+  }
+  if (videoUrl) {
+    const label =
+      typeof reelsCount === 'number' && reelsCount > 0
+        ? `Download ${reelsCount} Photo-Verified Reels (.zip)`
+        : 'Download Photo-Verified Reels (.zip)';
+    linkLines.push(`**[${label}](${videoUrl})**`);
+  } else if (reelsCount === 0) {
+    linkLines.push(
+      'No Reels generated this run (0 listings had verified real house photos). Full Excel list is ready above.',
+    );
+  }
+  const descriptionLinks =
+    linkLines.length > 0
+      ? linkLines.join('\n')
+      : 'No remote download URL attached (preview/test mode — check GitHub Actions Release/Artifact).';
+
+  const contentParts: string[] = [];
+  if (excelUrl) contentParts.push(`Excel (.xlsx): ${excelUrl}`);
+  if (videoUrl) contentParts.push(`Reels: ${videoUrl}`);
+  const contentText =
+    contentParts.length > 0
+      ? `Foreclosed update ready — ${contentParts.join(' | ')}`
+      : 'Foreclosed property briefing alert & publishing kit ready.';
 
   const body = {
     username: 'PinoyForeclose Studio',
-    content: videoUrl
-      ? `Weekly foreclosed property video ready for manual YouTube & Facebook upload: ${videoUrl}`
-      : 'Weekly foreclosed property briefing alert & publishing kit ready.',
+    content: contentText,
     embeds: [
       {
         title: titleOverride || kit.hookTitle,
-        description: `${videoLinkField}\n\nReady for manual **YouTube & Facebook** upload with monetization-safe assets.`,
+        description: `${descriptionLinks}\n\nReady for manual **YouTube / Facebook / Payhip / Ko-fi** upload.`,
         color: 0x0f766e,
         fields: [
           {
@@ -96,11 +122,13 @@ export async function sendDiscordVideoAlert(
             inline: true,
           },
           {
-            name: 'Copyright Status',
+            name: 'Photo Policy',
             value:
-              visualMode === 'safe-cards'
-                ? 'Safe: Original cards + procedural audio'
-                : 'Photo mode — verify rights before monetizing',
+              typeof reelsCount === 'number'
+                ? `${reelsCount} Reels (real photos only, 0 mockups)`
+                : visualMode === 'safe-cards'
+                  ? 'Real photos only / zero mockups'
+                  : 'Photo mode — verify rights before monetizing',
             inline: true,
           },
           {
