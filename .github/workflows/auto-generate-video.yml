@@ -90,13 +90,17 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg zip python3-pip
           npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer @remotion/bundler googleapis
           python3 -m pip install --break-system-packages --quiet faster-whisper
+          python3 -c "import faster_whisper; print('faster-whisper ready:', faster_whisper.__version__)"
 
-      - name: Restore cached Whisper tiny aligner model
+      - name: Restore cached Whisper base aligner model
         if: steps.check_reels.outputs.has_reels == 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/huggingface
-          key: whisper-tiny-aligner-v1
+          key: whisper-base-aligner-v1
+          restore-keys: |
+            whisper-base-
+            whisper-
 
       - name: Synthesize procedural SFX + dark tension music bed (0 quota, copyright-free)
         if: steps.check_reels.outputs.has_reels == 'true'
@@ -111,16 +115,18 @@ jobs:
           GEMINI_TTS_MODEL: gemini-3.8-flash-lite-tts
           GEMINI_TTS_VOICE: Achernar
           GEMINI_TTS_ALLOW_EDGE_FALLBACK: 'false'
+          WHISPER_ALIGNER_MODEL: base
+          WHISPER_ALIGNER_LANG: en
         run: |
           mkdir -p public/audio public/audio-cache
           npm run generate-reels-audio
 
-      - name: Save Whisper tiny aligner model cache
+      - name: Save Whisper base aligner model cache
         if: always() && steps.check_reels.outputs.has_reels == 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/huggingface
-          key: whisper-tiny-aligner-v1
+          key: whisper-base-aligner-v1
 
       - name: Save Gemini voiceover cache
         if: always() && steps.check_reels.outputs.has_reels == 'true' && hashFiles('public/audio-cache/*.wav') != ''
@@ -164,7 +170,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/seen_ids.json data/all_scraped_listings.json data/current_batch.json data/weekly_reels.json data/voiceover_manifest.json; do
+          for f in data/seen_ids.json data/all_scraped_listings.json data/current_batch.json data/weekly_reels.json data/voiceover_manifest.json data/reels_boundaries.json; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           if git diff --staged --quiet; then

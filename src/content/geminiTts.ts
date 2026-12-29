@@ -946,8 +946,32 @@ interface AlignedBoundary {
   start: number;
   end: number;
   confidence?: number;
+  guardTriggered?: boolean;
   beforeCut?: string;
   afterCut?: string;
+}
+
+async function recordAlignerFallback(reason: string): Promise<void> {
+  console.warn(`::warning title=Whisper Aligner Fallback::${reason}`);
+  console.warn(`[Reels TTS] Whisper aligner fallback reason: ${reason}`);
+  try {
+    await fs.writeFile(
+      BOUNDARIES_PATH,
+      JSON.stringify(
+        {
+          ok: false,
+          method: 'silence-dp-fallback',
+          reason,
+          timestamp: new Date().toISOString(),
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+  } catch {
+    // Ignore secondary write errors.
+  }
 }
 
 async function runLocalExactAligner(
@@ -958,40 +982,71 @@ async function runLocalExactAligner(
 ): Promise<AlignedBoundary[] | null> {
   try {
     await fs.access(ALIGNER_SCRIPT_PATH);
-    console.log('[Reels TTS] Running free local faster-whisper word-timestamp aligner (0 API calls)...');
+    console.log(
+      '[Reels TTS] Running free local faster-whisper word-timestamp aligner (0 API calls)...',
+    );
     const { stdout, stderr } = await execFileAsync(
       'python3',
       [ALIGNER_SCRIPT_PATH, masterWavPath, WEEKLY_REELS_PATH, BOUNDARIES_PATH],
-      { timeout: 10 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 },
+      { timeout: 12 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 },
     );
     if (stdout.trim()) console.log(stdout.trim());
     if (stderr.trim()) console.warn(stderr.trim());
 
     const raw = await fs.readFile(BOUNDARIES_PATH, 'utf-8');
-    const parsed = JSON.parse(raw) as { ok?: boolean; boundaries?: AlignedBoundary[] };
-    if (!parsed.ok || !Array.isArray(parsed.boundaries) || parsed.boundaries.length !== reels.length) {
+    const parsed = JSON.parse(raw) as {
+      ok?: boolean;
+      error?: string;
+      boundaries?: AlignedBoundary[];
+    };
+    if (
+      !parsed.ok ||
+      !Array.isArray(parsed.boundaries) ||
+      parsed.boundaries.length !== reels.length
+    ) {
+      await recordAlignerFallback(
+        `aligner returned invalid payload (${parsed.error || `count=${parsed.boundaries?.length ?? 0} vs ${reels.length}`})`,
+      );
       return null;
     }
 
-    // Validate strictly increasing, non-overlapping, reasonable durations.
+    // Clamp minor boundary overlaps instead of discarding all 7 exact Whisper cuts.
+    const sanitized: AlignedBoundary[] = [];
     const totalWeight = weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < parsed.boundaries.length; i += 1) {
       const b = parsed.boundaries[i];
-      if (!Number.isFinite(b.start) || !Number.isFinite(b.end) || b.end <= b.start) return null;
-      if (i > 0 && b.start < parsed.boundaries[i - 1].end - 0.05) return null;
-      const expected = totalDuration * (weights[i] / totalWeight);
-      const dur = b.end - b.start;
-      if (dur < expected * 0.35 || dur > expected * 1.95) {
-        console.warn(
-          `[Reels TTS] Aligner sanity check flagged ${b.id} (${dur.toFixed(1)}s vs exp ${expected.toFixed(1)}s); falling back to silence DP.`,
+      if (!Number.isFinite(b.start) || !Number.isFinite(b.end)) {
+        await recordAlignerFallback(`non-finite timestamp for ${b.id}`);
+        return null;
+      }
+      const prevEnd = i > 0 ? sanitized[i - 1].end : 0;
+      const start = Math.max(prevEnd, Math.max(0, b.start));
+      const end = Math.min(totalDuration, b.end);
+      if (end <= start + 1.0) {
+        await recordAlignerFallback(
+          `invalid clamped duration for ${b.id} (${start.toFixed(2)}s -> ${end.toFixed(2)}s)`,
         );
         return null;
       }
+      const expected = totalDuration * (weights[i] / totalWeight);
+      const dur = end - start;
+      if (dur < expected * 0.30 || dur > expected * 2.15) {
+        await recordAlignerFallback(
+          `sanity check flagged ${b.id} (${dur.toFixed(1)}s vs exp ${expected.toFixed(1)}s)`,
+        );
+        return null;
+      }
+      sanitized.push({ ...b, start, end });
     }
-    return parsed.boundaries;
+    return sanitized;
   } catch (err) {
-    console.warn(
-      `[Reels TTS] Local exact aligner unavailable (${(err as Error).message}); falling back to tightened silence DP.`,
+    const execErr = err as Error & { stdout?: string; stderr?: string };
+    const tail = [execErr.stderr?.trim(), execErr.stdout?.trim()]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(-600);
+    await recordAlignerFallback(
+      `${execErr.message}${tail ? ` — output: ${tail}` : ''}`,
     );
     return null;
   }
@@ -1157,19 +1212,27 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
 
   // Prefer free local faster-whisper word-timestamp alignment; fall back cleanly to tightened DP silence splitting.
   const aligned = await runLocalExactAligner(masterOutputPath, reels, weights, totalDuration);
-  let cutRanges: Array<{ start: number; end: number; method: string }>;
+  let cutRanges: Array<{
+    start: number;
+    end: number;
+    method: string;
+    afterCut?: string;
+    beforeCut?: string;
+  }>;
 
   if (aligned) {
     cutRanges = aligned.map((b) => ({
       start: b.start,
       end: b.end,
-      method: `whisper(conf=${(b.confidence ?? 0).toFixed(2)})`,
+      method: `whisper(conf=${(b.confidence ?? 0).toFixed(2)}${b.guardTriggered ? ',guard' : ''})`,
+      afterCut: b.afterCut,
+      beforeCut: b.beforeCut,
     }));
   } else {
     const silences = await detectSilences(masterOutputPath, totalDuration);
     const boundaries = computeOptimalBoundaries(silences, weights, totalDuration);
-    console.log(
-      `[Reels TTS] Detected ${silences.length} silence gaps; aligned ${boundaries.length} Reel boundaries via DP fallback.`,
+    console.warn(
+      `[Reels TTS] Using silence-dp fallback across ${silences.length} silence gaps (${boundaries.length} cuts). Check the warning above for why Whisper did not run.`,
     );
     cutRanges = reels.map((_, i) => {
       const rawStart = i === 0 ? 0 : boundaries[i - 1].end;
@@ -1186,7 +1249,7 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
 
   for (let i = 0; i < reels.length; i += 1) {
     const reel = reels[i];
-    const { start, end, method } = cutRanges[i];
+    const { start, end, method, afterCut, beforeCut } = cutRanges[i];
 
     const outPath = path.resolve(AUDIO_DIR, `${reel.id}.wav`);
     await execFileAsync('ffmpeg', [
@@ -1208,8 +1271,12 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
 
     const seconds = await measureAudioDurationSeconds(outPath);
     const expectedSec = totalDuration * (weights[i] / totalWeight);
+    const ctxNote =
+      afterCut || beforeCut
+        ? ` | starts="${afterCut ?? ''}..." ends="...${beforeCut ?? ''}"`
+        : '';
     console.log(
-      `[Reels TTS] Sliced ${reel.id} [${method}]: ${start.toFixed(2)}s -> ${end.toFixed(2)}s (${seconds.toFixed(1)}s vs exp ${expectedSec.toFixed(1)}s)`,
+      `[Reels TTS] Sliced ${reel.id} [${method}]: ${start.toFixed(2)}s -> ${end.toFixed(2)}s (${seconds.toFixed(1)}s vs exp ${expectedSec.toFixed(1)}s)${ctxNote}`,
     );
 
     const durationInFrames = Math.max(120, Math.ceil((seconds + 0.85) * FPS));
