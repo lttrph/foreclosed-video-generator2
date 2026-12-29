@@ -815,6 +815,8 @@ async function runAdapter(
     },
     viewport: { width: 1440, height: 900 },
   });
+  // Fix esbuild/tsx keepNames helper (__name is not defined inside Chromium evaluate context)
+  await context.addInitScript('window.__name = (fn) => fn; globalThis.__name = (fn) => fn;');
   const page = await context.newPage();
   const normalized: PropertyListing[] = [];
   let detailVisits = 0;
@@ -827,12 +829,21 @@ async function runAdapter(
     const status = resp?.status() ?? 0;
     // Wait briefly for JS hydration and scroll gently to trigger lazy-loaded house images.
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
-    await page.evaluate(() => window.scrollBy(0, 900)).catch(() => {});
+    await page.evaluate('window.scrollBy(0, 900)').catch(() => {});
     await sleep(POLITE_DELAY_MS);
-    await page.evaluate(() => window.scrollBy(0, 900)).catch(() => {});
+    await page.evaluate('window.scrollBy(0, 900)').catch(() => {});
     await sleep(700);
 
     const { cards, stats } = await adapter.extractCards(page);
+    if (cards.length === 0) {
+      const diag = await page
+        .evaluate('({ title: document.title, imgs: document.images.length, links: document.links.length })')
+        .catch(() => ({ title: '?', imgs: 0, links: 0 }));
+      console.log(
+        `[Banks] ${adapter.source}: status=${status} jsonld=${stats.jsonld} css=${stats.css} fallback=${stats.fallback} parsed=0 photos=0 (title=${JSON.stringify((diag as { title: string }).title)}, imgs=${(diag as { imgs: number }).imgs}, links=${(diag as { links: number }).links})`,
+      );
+      return normalized;
+    }
     const rawCards = cards.slice(0, maxPerBank);
 
     for (const card of rawCards) {
