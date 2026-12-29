@@ -1,357 +1,78 @@
 {
-  "generatedAt": "2026-12-28T11:48:45.817Z",
+  "generatedAt": "2026-12-29T00:23:17.043Z",
   "fps": 24,
   "voice": "Kore",
   "model": "gemini-3.8-flash-lite-tts",
-  "geminiCount": 38,
+  "geminiCount": 7,
   "edgeFallbackCount": 0,
   "cacheHitCount": 0,
-  "totalPlannedClips": 38,
+  "totalPlannedClips": 7,
   "complete": true,
   "mode": "single-call",
   "apiCallsUsed": 1,
   "clips": {
-    "intro": {
-      "key": "intro",
-      "kind": "intro",
-      "audioPath": "audio/intro.wav",
-      "durationSeconds": 19.2,
-      "durationInFrames": 483,
-      "engine": "gemini-tts",
-      "text": "Magandang araw, mga ka-property! Welcome to Prime Asset Realty PH. Ngayong linggo, may 30 bagong foreclosed properties tayo mula sa Pag-ibig, BDO, BPI, at Security Bank. Starting as low as 680,000 pesos. Tara, tingnan natin ang mga sulit na deals!"
-    },
-    "top-deals": {
-      "key": "top-deals",
-      "kind": "top-deals",
-      "audioPath": "audio/top-deals.wav",
-      "durationSeconds": 16.14,
-      "durationInFrames": 405,
-      "engine": "gemini-tts",
-      "text": "Heto ang top three standout deals natin ngayong linggo: San Jose del Monte sa 680,000 pesos, Tanza sa 1,080,000 pesos, General Trias sa 1,460,000 pesos. Abangan ang buong detalye ng bawat listing."
-    },
-    "region-metro-manila": {
-      "key": "region-metro-manila",
-      "kind": "region",
-      "audioPath": "audio/region-metro-manila.wav",
-      "durationSeconds": 4.47,
-      "durationInFrames": 119,
-      "engine": "gemini-tts",
-      "text": "Ngayon naman, tayo na sa Metro Manila. May 9 featured properties tayo dito."
-    },
-    "bdo-2026-002": {
-      "key": "bdo-2026-002",
+    "reel-01-mon": {
+      "key": "reel-01-mon",
       "kind": "property",
-      "audioPath": "audio/bdo-2026-002.wav",
-      "durationSeconds": 18.66,
-      "durationInFrames": 462,
+      "audioPath": "audio/reel-01-mon.wav",
+      "durationSeconds": 95.44,
+      "durationInFrames": 2312,
       "engine": "gemini-tts",
-      "text": "Galing sa BDO, may townhouse tayo sa Project 6, Quezon City na nasa 4.65 million pesos minimum bid, o around 48,400 pesos per floor square meter. Malapit sa North Avenue transit at unoccupied na ito. Maghanda na ng offers bago ang January 22 cutoff."
+      "text": "Sa 30 listings na na-scan namin ngayong linggo, zero ang may verified photo, pero isa ang pinakamura sa buong listahan. Bili o Pass? Ito ang ating budget spotlight ngayong Lunes, isang Pag-IBIG rowhouse sa San Jose del Monte, Bulacan. Diretso tayo, walang fake na litrato ng bahay dito. Aerial view ng mapa at official listing receipt lang ang gagamitin natin dahil walang photo-verified image sa record. Heto ang resibo. Ang minimum bid ay 680,000 pesos. May lot area ito na 40 sqm at floor area na 32 sqm. Pumapatak lang sa 21,250 pesos kada sqm ng floor area. Ngayon, reality check sa math. Ang estimated market value dito ay 980,000 pesos, kaya may 31 percent discount ka agad. Kung ilagay sa 20 years na hulugan, nasa 4,056 pesos lang ang estimated monthly amortization. Mas mababa pa sa upa ng maraming pamilya. Pero ito ang catch at red flag. Ibebenta ito nang as is where is. Unoccupied man sa papel, obligado kang mag ocular para silipin ang sira, unpaid taxes, at HOA dues bago ka sumugal. January 18, 2027 ang deadline ng bid. Sulit ba itong starter home o sakit lang sa ulo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bpi-2026-003": {
-      "key": "bpi-2026-003",
+    "reel-02-tue": {
+      "key": "reel-02-tue",
       "kind": "property",
-      "audioPath": "audio/bpi-2026-003.wav",
-      "durationSeconds": 20.25,
-      "durationInFrames": 500,
+      "audioPath": "audio/reel-02-tue.wav",
+      "durationSeconds": 98.87,
+      "durationInFrames": 2394,
       "engine": "gemini-tts",
-      "text": "Sa BPI Buena Mano, meron tayong 48-square-meter condo sa Ortigas Center, Pasig sa halagang 5.12 million pesos. Nasa 106,700 pesos per square meter lang ito, mas mababa kaysa bagong developer units. Unoccupied at ready for corporate lease. Deadline ay January 25."
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang may verified na photo, pero isa ang may mabigat na discount. Bili o Pass? Ngayong Martes, silipin natin ang isang Pag-IBIG house and lot sa Tanza, Cavite. Honest disclosure tayo. Walang pekeng litrato ng bahay sa video na ito. Aerial view ng mapa at official listing receipt lang ang ipapakita namin dahil walang tunay na photo mula sa source. Heto ang mga numero. Ang minimum bid ay 1,080,000 pesos. Lot area ay 45 sqm at floor area ay 42 sqm, kaya lumalabas na 25,714 pesos bawat sqm ng floor area. Punta tayo sa reality check. Ang estimated market value sa paligid ay 1,520,000 pesos. May halos 29 percent discount ka kung sa papel lang titingnan, o higit 400,000 pesos na agwat. Kung ipasok mo sa 20 years na hulugan, nasa 6,442 pesos ang estimated monthly amortization. Pero huwag mabulag sa discount. Ibebenta ito nang as is where is. Unoccupied ang nakalagay sa record, pero tungkulin mong i-verify sa ocular ang aktwal na occupancy, repair costs, unpaid real property taxes, at HOA dues. January 19, 2027 ang deadline ng bidding. Panalo ba ang discount na ito o delikado? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bpi-2026-008": {
-      "key": "bpi-2026-008",
+    "reel-03-wed": {
+      "key": "reel-03-wed",
       "kind": "property",
-      "audioPath": "audio/bpi-2026-008.wav",
-      "durationSeconds": 20.25,
-      "durationInFrames": 500,
+      "audioPath": "audio/reel-03-wed.wav",
+      "durationSeconds": 84.04,
+      "durationInFrames": 2038,
       "engine": "gemini-tts",
-      "text": "Sa BPI Buena Mano, may 32-square-meter studio condo sa Chino Roces, Makati sa halagang 3.48 million pesos, around 108,800 pesos per square meter. Unoccupied ito at mabilis ipa-rent malapit sa Makati CBD. Tandaan, January 25 ang huling araw ng bidding."
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang photo-verified, pero isa ang malinis ang status sa papel. Bili o Pass? Ngayong Miyerkules, ating iimbestigahan ang isang Pag-IBIG house and lot sa General Trias, Cavite. Tapat tayo palagi. Walang fake photo na gawa-gawa dito. Aerial view ng mapa at official listing receipt lang ang ipapakita namin dahil walang verified picture sa file. Heto ang resibo. Ang minimum bid ay 1,460,000 pesos. Maluwag ang lote sa 64 sqm, at 50 sqm ang floor area. Katumbas iyan ng 29,200 pesos kada sqm ng floor area. Dumako tayo sa reality check math. Ang estimated market value sa General Trias para sa ganitong size ay 2,050,000 pesos. Halos 29 percent discount iyan, o 590,000 pesos na tipid laban sa market estimate. Sa 20 years na financing, nasa 8,708 pesos ang estimated monthly amortization. Pero heto ang dapat bantayan. As is where is ang bentahan. Unoccupied ang nakatala, kaya mas magaan kumpara sa occupied, pero kailangan pa ring mag site check para matiyak na walang illegal occupant, malaking sira, unpaid taxes, o HOA dues. January 19, 2027 ang deadline. Good pick ba ito sa Cavite? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bdo-2026-010": {
-      "key": "bdo-2026-010",
+    "reel-04-thu": {
+      "key": "reel-04-thu",
       "kind": "property",
-      "audioPath": "audio/bdo-2026-010.wav",
-      "durationSeconds": 19.2,
-      "durationInFrames": 474,
+      "audioPath": "audio/reel-04-thu.wav",
+      "durationSeconds": 78.93,
+      "durationInFrames": 1915,
       "engine": "gemini-tts",
-      "text": "Galing sa BDO, itong one-bedroom condo sa Highway Hills, Mandaluyong ay 3.92 million pesos, nasa around 95,600 pesos per square meter. Malapit sa MRT at unoccupied na ito, perfect para sa rental income malapit sa BGC. Submit offers bago mag-January 22."
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang photo-verified, pero isa itong foreclosed condo sa puso ng Pasig. Bili o Pass? Ngayong Huwebes, i-audit natin ang isang BPI condominium unit sa Pasig, Metro Manila. Walang fake na unit photos dito. Aerial view ng mapa at official bank receipt lang ang ipapakita namin dahil walang totoong interior shot sa source. Heto ang resibo. Ang minimum bid ay 5,120,000 pesos para sa 48 sqm na floor area. Walang lote dahil condo unit ito, kaya pumapatak sa 106,667 pesos bawat sqm. Ngayon, reality check math. Ang estimated market value ng kaparehong unit sa Pasig ay 6,700,000 pesos. Ibig sabihin, nasa 24 percent discount ito, o 1,580,000 pesos na mas mababa sa market estimate. Kung ipasok mo sa 20 years na bayaran, aabot ng 30,539 pesos ang estimated monthly amortization. Pero maging alisto sa red flags. As is where is ang bentahan ng bangko. Unoccupied ang nakalagay sa listahan, pero dapat mong i-check ang admin office para sa unpaid association dues, real property tax, utility bills, at kondisyon ng unit bago ka tumaya. January 25, 2027 ang deadline. Condo steal ba ito o mabigat pa rin? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bpi-2026-013": {
-      "key": "bpi-2026-013",
+    "reel-05-fri": {
+      "key": "reel-05-fri",
       "kind": "property",
-      "audioPath": "audio/bpi-2026-013.wav",
-      "durationSeconds": 18.64,
-      "durationInFrames": 461,
+      "audioPath": "audio/reel-05-fri.wav",
+      "durationSeconds": 110.56,
+      "durationInFrames": 2674,
       "engine": "gemini-tts",
-      "text": "Sa Acacia Estates, Taguig, merong two-bedroom condo ang BPI Buena Mano na 5.89 million pesos, around 105,200 pesos per square meter. Unoccupied ito at malakas ang family rental demand sa DMCI resort community. Ang bid deadline ay January 25."
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang photo-verified, pero isa ang lumutang bilang malaking lote sa Visayas. Bili o Pass? Ngayong Biyernes, tingnan natin ang isang SecurityBank single detached property sa Cebu City, Cebu. Walang fake house photos dito. Aerial view ng mapa at official listing receipt lang ang ipapakita namin dahil walang verified picture sa source. Heto ang resibo. Ang minimum bid ay 6,850,000 pesos. Malaki ang sukat, may 180 sqm na lot area at 145 sqm na floor area. Lumalabas sa 47,241 pesos kada sqm ng floor area. Dumiretso tayo sa reality check. Ang estimated market value sa Cebu City para rito ay 9,100,000 pesos. May 25 percent discount ka sa papel, o 2,250,000 pesos na agwat sa market estimate. Sa 20 years na financing, ang estimated monthly amortization ay nasa 40,857 pesos. Pero huwag magpadala sa laki ng lote. As is where is ang kondisyon ng bangko. Unoccupied man sa papel, obligado kang mag ocular sa Cebu para silipin ang aktwal na occupancy, structural damage, unpaid taxes, at HOA dues bago mag bid. January 27, 2027 ang deadline. Sulit ba itong Cebu investment? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bdo-2026-015": {
-      "key": "bdo-2026-015",
+    "reel-06-sat": {
+      "key": "reel-06-sat",
       "kind": "property",
-      "audioPath": "audio/bdo-2026-015.wav",
-      "durationSeconds": 19.98,
-      "durationInFrames": 493,
+      "audioPath": "audio/reel-06-sat.wav",
+      "durationSeconds": 95.36,
+      "durationInFrames": 2310,
       "engine": "gemini-tts",
-      "text": "Mula sa BDO, itong townhouse sa Better Living, Paranaque ay 5.35 million pesos minimum bid, around 52,500 pesos per floor square meter. Paalala lang, occupied pa ito, kaya presyuhan nang conservative para sa turnover costs bago ang January 22 cutoff."
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang photo-verified, pero isa ang nakita naming bihirang townhouse sa Quezon City. Bili o Pass? Ngayong Sabado, ating silipin ang isang BDO foreclosed townhouse sa Quezon City, Metro Manila. Walang fake photo na ilalagay dito. Aerial view ng mapa at official listing receipt lang ang gagamitin namin dahil walang totoong larawan ng bahay sa record. Heto ang resibo. Ang minimum bid ay 4,650,000 pesos. May lot area ito na 58 sqm at maluwag na floor area na 96 sqm. Pumapatak sa 48,438 pesos bawat sqm ng floor area. Ngayon, reality check math. Ang estimated market value sa Quezon City ay 5,950,000 pesos, kaya may 22 percent discount ka o 1,300,000 pesos na agwat sa papel. Kung ipapasok sa 20 years na financing, nasa 27,735 pesos ang estimated monthly amortization. Pero ito ang honest catch. Ibebenta ito nang as is where is. Unoccupied ang nakalagay sa listing, pero siguraduhing mag ocular inspection para makita ang loob, posibleng tagas o sira, unpaid taxes, at HOA dues. January 22, 2027 ang deadline ng bid. Worth it ba sa QC? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     },
-    "bpi-2026-017": {
-      "key": "bpi-2026-017",
+    "reel-07-sun": {
+      "key": "reel-07-sun",
       "kind": "property",
-      "audioPath": "audio/bpi-2026-017.wav",
-      "durationSeconds": 18.36,
-      "durationInFrames": 454,
+      "audioPath": "audio/reel-07-sun.wav",
+      "durationSeconds": 79.74,
+      "durationInFrames": 1935,
       "engine": "gemini-tts",
-      "text": "Highlight ng BPI Buena Mano itong single-detached home sa BF Resort Village, Las Pinas sa halagang 6.42 million pesos, around 40,100 pesos per lot square meter. Unoccupied sa loob ng gated community—mag-submit na bago ang January 26 deadline."
-    },
-    "bdo-2026-024": {
-      "key": "bdo-2026-024",
-      "kind": "property",
-      "audioPath": "audio/bdo-2026-024.wav",
-      "durationSeconds": 19.06,
-      "durationInFrames": 471,
-      "engine": "gemini-tts",
-      "text": "Sa Filinvest City, Alabang, merong 52-square-meter condo ang BDO sa halagang 5.64 million pesos, nasa around 108,500 pesos per square meter. Unoccupied ito at walking distance sa offices at hospitals. Submit buyer bids bago mag-January 22."
-    },
-    "sbc-2026-030": {
-      "key": "sbc-2026-030",
-      "kind": "property",
-      "audioPath": "audio/sbc-2026-030.wav",
-      "durationSeconds": 18.62,
-      "durationInFrames": 460,
-      "engine": "gemini-tts",
-      "text": "At panghuli para sa linggong ito, may unoccupied townhouse ang Security Bank sa Concepcion Uno, Marikina sa 4.15 million pesos, around 45,100 pesos per floor square meter. I-check lang ang elevation sa ocular visit at mag-submit bago ang January 28 deadline."
-    },
-    "region-luzon": {
-      "key": "region-luzon",
-      "kind": "region",
-      "audioPath": "audio/region-luzon.wav",
-      "durationSeconds": 4.71,
-      "durationInFrames": 124,
-      "engine": "gemini-tts",
-      "text": "Ngayon naman, tayo na sa Luzon. May 14 featured properties tayo dito."
-    },
-    "pgb-2026-001": {
-      "key": "pgb-2026-001",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-001.wav",
-      "durationSeconds": 19.47,
-      "durationInFrames": 481,
-      "engine": "gemini-tts",
-      "text": "Mula sa Pag-ibig Fund, tingnan natin itong two-story house and lot sa Lancaster New City, Imus, Cavite. Ang minimum bid ay 1.85 million pesos, nasa around 28,900 pesos per floor square meter. Unoccupied na ito, kaya mas madali ang turnover bago ang January 19 deadline."
-    },
-    "pgb-2026-004": {
-      "key": "pgb-2026-004",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-004.wav",
-      "durationSeconds": 18.7,
-      "durationInFrames": 462,
-      "engine": "gemini-tts",
-      "text": "Sa Malolos, Bulacan, may corner bungalow ang Pag-ibig sa 120-square-meter lot na 2.18 million pesos, o around 18,200 pesos per lot square meter. Paalala lang, occupied pa ito, kaya i-budget ang settlement time at expenses bago mag-bid sa January 18."
-    },
-    "pgb-2026-007": {
-      "key": "pgb-2026-007",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-007.wav",
-      "durationSeconds": 17.68,
-      "durationInFrames": 438,
-      "engine": "gemini-tts",
-      "text": "Sulit na starter home mula sa Pag-ibig sa Molino III, Bacoor, Cavite. Ang two-story townhouse na ito ay 1.19 million pesos lang, o around 25,900 pesos per floor square meter. Unoccupied at pasok sa long-term housing loan. Mag-bid bago ang January 19."
-    },
-    "pgb-2026-009": {
-      "key": "pgb-2026-009",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-009.wav",
-      "durationSeconds": 20.43,
-      "durationInFrames": 504,
-      "engine": "gemini-tts",
-      "text": "Sa Santa Rosa, Laguna, merong 72-square-meter house and lot ang Pag-ibig na nag-i-start sa 1.54 million pesos, o 28,500 pesos per floor square meter. Paalala lang, occupied pa ang unit kaya maglaan ng buffer para sa turnover bago ang January 19 cutoff."
-    },
-    "pgb-2026-011": {
-      "key": "pgb-2026-011",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-011.wav",
-      "durationSeconds": 20.14,
-      "durationInFrames": 497,
-      "engine": "gemini-tts",
-      "text": "Pinaka-affordable sa batch! Itong Pag-ibig rowhouse sa Muzon, San Jose del Monte, Bulacan ay 680,000 pesos lang, o 21,250 pesos per floor square meter. Unoccupied at malapit sa future MRT-7 area. Kumilos na bago ang January 18 submission deadline."
-    },
-    "sbc-2026-012": {
-      "key": "sbc-2026-012",
-      "kind": "property",
-      "audioPath": "audio/sbc-2026-012.wav",
-      "durationSeconds": 19.3,
-      "durationInFrames": 477,
-      "engine": "gemini-tts",
-      "text": "Mula sa Security Bank, may house and lot sa Maia Alta, Antipolo, Rizal sa halagang 4.28 million pesos, around 38,900 pesos per floor square meter. Unverified pa ang occupancy, kaya mag-ocular inspection muna tayo bago mag-submit ng bid sa January 27."
-    },
-    "pgb-2026-014": {
-      "key": "pgb-2026-014",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-014.wav",
-      "durationSeconds": 19.18,
-      "durationInFrames": 474,
-      "engine": "gemini-tts",
-      "text": "Malapit sa Calamba industrial parks sa Laguna, nag-aalok ang Pag-ibig ng unoccupied house and lot sa halagang 1.69 million pesos, o 28,200 pesos per floor square meter. Maganda ang tenant demand dito para sa steady cash flow. Bid deadline ay January 19."
-    },
-    "pgb-2026-016": {
-      "key": "pgb-2026-016",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-016.wav",
-      "durationSeconds": 18.22,
-      "durationInFrames": 451,
-      "engine": "gemini-tts",
-      "text": "Malapit sa Clark Freeport Zone, itong Pag-ibig house and lot sa Angeles City, Pampanga ay 1.92 million pesos, o 28,200 pesos per floor square meter. Unoccupied ito at patok para sa BPO o airport rentals. Submit bids bago mag-January 20."
-    },
-    "pgb-2026-019": {
-      "key": "pgb-2026-019",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-019.wav",
-      "durationSeconds": 18.85,
-      "durationInFrames": 466,
-      "engine": "gemini-tts",
-      "text": "Sa Langkaan II, Dasmarinas, Cavite, may unoccupied two-story townhouse ang Pag-ibig sa halagang 1.24 million pesos, o 23,800 pesos per floor square meter. Accessible sa schools at hospitals along Aguinaldo Highway. Filing ay hanggang January 19."
-    },
-    "pgb-2026-021": {
-      "key": "pgb-2026-021",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-021.wav",
-      "durationSeconds": 18.02,
-      "durationInFrames": 446,
-      "engine": "gemini-tts",
-      "text": "Mula sa Pag-ibig, itong Micara Estates unit sa Tanza, Cavite ay 1.08 million pesos lang, around 25,700 pesos per floor square meter. Unoccupied ito at convenient para sa commuters papuntang CALAX. I-submit ang forms bago mag-January 19."
-    },
-    "pgb-2026-023": {
-      "key": "pgb-2026-023",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-023.wav",
-      "durationSeconds": 29.33,
-      "durationInFrames": 718,
-      "engine": "gemini-tts",
-      "text": "Sa Lipa City, Batangas, may 100-square-meter house and lot ang Pag-ibig sa halagang 1.79 million pesos, o 17,900 pesos per lot square meter. Paalala lang, occupied ito kaya maglaan ng reserve budget para sa turnover bago ang January 20 cutoff."
-    },
-    "sbc-2026-025": {
-      "key": "sbc-2026-025",
-      "kind": "property",
-      "audioPath": "audio/sbc-2026-025.wav",
-      "durationSeconds": 7.99,
-      "durationInFrames": 205,
-      "engine": "gemini-tts",
-      "text": "May unoccupied townhouse ang Security Bank sa Taytay, Rizal na 2.95 million pesos, around 35,100 pesos per floor square meter. Magandang alternatibo sa mas mahal na Pasig units dahil malapit sa Ortigas Extension. Ang bid deadline ay January 27."
-    },
-    "pgb-2026-026": {
-      "key": "pgb-2026-026",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-026.wav",
-      "durationSeconds": 18.76,
-      "durationInFrames": 464,
-      "engine": "gemini-tts",
-      "text": "Galing sa Pag-ibig, itong unoccupied house and lot sa Navarro, General Trias, Cavite ay nag-i-start sa 1.46 million pesos, around 29,200 pesos per floor square meter. Malakas ang resale demand sa Lancaster dahil kumpleto sa schools at malls. Deadline ay January 19."
-    },
-    "pgb-2026-028": {
-      "key": "pgb-2026-028",
-      "kind": "property",
-      "audioPath": "audio/pgb-2026-028.wav",
-      "durationSeconds": 17.69,
-      "durationInFrames": 438,
-      "engine": "gemini-tts",
-      "text": "Sa San Rafael, Tarlac City, may unoccupied bungalow ang Pag-ibig sa 1.39 million pesos—nasa 12,600 pesos per lot square meter lang! Malapit sa TPLEX at Clark expansion para sa long-term appreciation. Ang huling araw ng bid ay January 20."
-    },
-    "region-visayas": {
-      "key": "region-visayas",
-      "kind": "region",
-      "audioPath": "audio/region-visayas.wav",
-      "durationSeconds": 3.95,
-      "durationInFrames": 106,
-      "engine": "gemini-tts",
-      "text": "Ngayon naman, tayo na sa Visayas. May 4 featured properties tayo dito."
-    },
-    "sbc-2026-005": {
-      "key": "sbc-2026-005",
-      "kind": "property",
-      "audioPath": "audio/sbc-2026-005.wav",
-      "durationSeconds": 15.85,
-      "durationInFrames": 394,
-      "engine": "gemini-tts",
-      "text": "Mula sa Security Bank, tingnan itong hillside single-detached home sa Guadalupe, Cebu City na 6.85 million pesos. Nasa around 47,200 pesos per floor square meter ito at currently unoccupied, kaya magandang renovation play. I-submit ang bid bago ang January 27."
-    },
-    "sbc-2026-018": {
-      "key": "sbc-2026-018",
-      "kind": "property",
-      "audioPath": "audio/sbc-2026-018.wav",
-      "durationSeconds": 20.61,
-      "durationInFrames": 508,
-      "engine": "gemini-tts",
-      "text": "Mula sa Security Bank, may house and lot sa Mandaue City, Cebu sa 140-square-meter na lupa. Minimum bid ay 5.18 million pesos, nasa around 45,000 pesos per floor square meter. Unoccupied at malapit sa Cebu Business Park. Deadline ay January 28."
-    },
-    "bdo-2026-020": {
-      "key": "bdo-2026-020",
-      "kind": "property",
-      "audioPath": "audio/bdo-2026-020.wav",
-      "durationSeconds": 11.5,
-      "durationInFrames": 290,
-      "engine": "gemini-tts",
-      "text": "Sa Western Visayas naman, may bungalow ang BDO sa Savannah, Iloilo City sa halagang 2.86 million pesos, nasa around 21,700 pesos per lot square meter. Unoccupied ito sa growing community—mag-schedule ng client ocular bago ang January 29 deadline."
-    },
-    "bpi-2026-027": {
-      "key": "bpi-2026-027",
-      "kind": "property",
-      "audioPath": "audio/bpi-2026-027.wav",
-      "durationSeconds": 16.45,
-      "durationInFrames": 409,
-      "engine": "gemini-tts",
-      "text": "Mula sa BPI Buena Mano, may unoccupied house and lot sa Tangub, Bacolod City sa halagang 2.12 million pesos, o 21,400 pesos per lot square meter. Nasa mabilis lumaking south growth area ito ng Negros. Mag-submit ng bid bago mag-January 26."
-    },
-    "region-mindanao": {
-      "key": "region-mindanao",
-      "kind": "region",
-      "audioPath": "audio/region-mindanao.wav",
-      "durationSeconds": 6.42,
-      "durationInFrames": 165,
-      "engine": "gemini-tts",
-      "text": "Ngayon naman, tayo na sa Mindanao. May 3 featured properties tayo dito."
-    },
-    "bdo-2026-006": {
-      "key": "bdo-2026-006",
-      "kind": "property",
-      "audioPath": "audio/bdo-2026-006.wav",
-      "durationSeconds": 20.92,
-      "durationInFrames": 516,
-      "engine": "gemini-tts",
-      "text": "Dito naman sa Mindanao, may maluwag na house and lot ang BDO sa Woodridge Park, Ma-a, Davao City. Minimum bid ay 4.95 million pesos, o around 25,400 pesos per lot square meter sa 195 sqm na lupa. Unoccupied na ito, kaya mag-schedule ng viewing bago mag-January 29."
-    },
-    "bpi-2026-022": {
-      "key": "bpi-2026-022",
-      "kind": "property",
-      "audioPath": "audio/bpi-2026-022.wav",
-      "durationSeconds": 4.93,
-      "durationInFrames": 132,
-      "engine": "gemini-tts",
-      "text": "Dito sa Cagayan de Oro, may house and lot ang BPI Buena Mano sa Xavier Estates, Upper Balulang na 4.75 million pesos, around 28,300 pesos per lot square meter. Unoccupied sa upscale subdivision—huwag palampasin bago ang January 26 deadline."
-    },
-    "bdo-2026-029": {
-      "key": "bdo-2026-029",
-      "kind": "property",
-      "audioPath": "audio/bdo-2026-029.wav",
-      "durationSeconds": 12.29,
-      "durationInFrames": 309,
-      "engine": "gemini-tts",
-      "text": "Isa pang Davao City deal mula sa BDO—ito ay house and lot sa Mintal na may 100-square-meter na lupa sa halagang 1.76 million pesos, o 17,600 pesos per lot square meter. I-verify muna ang occupancy via ocular visit bago mag-bid sa January 29."
-    },
-    "outro": {
-      "key": "outro",
-      "kind": "outro",
-      "audioPath": "audio/outro.wav",
-      "durationSeconds": 5.25,
-      "durationInFrames": 151,
-      "engine": "gemini-tts",
-      "text": "Iyan ang ating 30 foreclosed listings ngayong linggo. I-check ang links sa description para sa official institution details at bidding guides. Mag-subscribe na sa Prime Asset Realty PH para updated ka every Monday!"
-    },
-    "short-cta": {
-      "key": "short-cta",
-      "kind": "short-cta",
-      "audioPath": "audio/short-cta.wav",
-      "durationSeconds": 39.76,
-      "durationInFrames": 966,
-      "engine": "gemini-tts",
-      "text": "Gusto mo makita ang full weekly list? Mag-subscribe sa Prime Asset Realty PH at i-check ang full video sa channel!"
+      "text": "Sa 30 listings na na-scan ngayong linggo, zero ang photo-verified, at isa rito ay may malaking red flag na kailangan mong malaman. Bili o Pass? Ngayong Linggo, red flag audit tayo sa isang Pag-IBIG bungalow sa Malolos, Bulacan. Walang fake photo dito. Aerial view ng mapa at official listing receipt lang ang ipapakita namin dahil walang totoong picture ng bahay sa source. Heto ang resibo. Ang minimum bid ay 2,180,000 pesos. Maluwag ito, 120 sqm ang lote at 72 sqm ang floor area, kaya nasa 30,278 pesos kada sqm ng floor area. Maganda pakinggan sa reality check math. Ang estimated market value ay 2,950,000 pesos, kaya may 26 percent discount ka o 770,000 pesos na agwat. Sa 20 years na hulugan, nasa 13,003 pesos ang estimated monthly amortization. Pero heto ang malaking babala. As is where is ito at OCCUPIED ang nakalagay na status sa papel. Ibig sabihin, may nakatira pa sa bahay. Kapag ikaw ang nanalo, responsibilidad mo ang pakikipag-usap o legal na proseso ng ejectment, pati unpaid taxes, HOA dues, at repair costs. January 18, 2027 ang deadline. Kaya mo ba itong sakit sa ulo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
     }
   }
 }
