@@ -88,6 +88,9 @@ const VALID_SOURCES: PropertySource[] = [
   'UnionBank',
   'PNB',
   'EastWest',
+  'ForeclosurePH',
+  'Lamudi',
+  'OnePropertee',
 ];
 const VALID_OCCUPANCY: OccupancyStatus[] = ['Occupied', 'Unoccupied', 'Unknown'];
 

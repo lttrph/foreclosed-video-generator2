@@ -57,7 +57,7 @@ jobs:
         if: github.event.inputs.resume_only != 'true'
         run: npx playwright install chromium --with-deps
 
-      - name: Scrape ALL available foreclosed listings (Pag-IBIG + 10 PH banks)
+      - name: Scrape ALL available foreclosed listings (Pag-IBIG + 10 PH banks + photo marketplaces)
         if: github.event.inputs.resume_only != 'true'
         run: npm run scrape
 

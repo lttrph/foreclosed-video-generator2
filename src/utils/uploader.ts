@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { google } from 'googleapis';
 import { sendDiscordVideoAlert } from './discordNotifier.js';
 import type { PropertyListing, StudioSettings } from '../scraper/types.js';
 
@@ -101,6 +100,7 @@ async function uploadToGoogleDrive(filePath: string, assetKind: 'excel' | 'reels
     );
   }
 
+  const { google } = await import('googleapis');
   const credentials = JSON.parse(serviceAccountJson);
   const auth = new google.auth.GoogleAuth({
     credentials,

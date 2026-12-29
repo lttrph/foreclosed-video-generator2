@@ -9,7 +9,10 @@ export type PropertySource =
   | 'Metrobank'
   | 'UnionBank'
   | 'PNB'
-  | 'EastWest';
+  | 'EastWest'
+  | 'ForeclosurePH'
+  | 'Lamudi'
+  | 'OnePropertee';
 
 export type OccupancyStatus = 'Occupied' | 'Unoccupied' | 'Unknown';
 

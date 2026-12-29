@@ -41,6 +41,9 @@ const SOURCE_BAR_COLOR: Record<PropertyListing['source'], string> = {
   UnionBank: 'bg-amber-600',
   PNB: 'bg-cyan-700',
   EastWest: 'bg-violet-600',
+  ForeclosurePH: 'bg-orange-600',
+  Lamudi: 'bg-green-600',
+  OnePropertee: 'bg-teal-600',
 };
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -66,6 +69,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       'UnionBank',
       'PNB',
       'EastWest',
+      'ForeclosurePH',
+      'Lamudi',
+      'OnePropertee',
     ];
     return sources
       .filter((s, idx) => idx < 4 || listings.some((l) => l.source === s))

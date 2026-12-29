@@ -36,6 +36,9 @@ export const SOURCE_META: Record<
   UnionBank: { label: 'UnionBank Properties', color: '#F59E0B', shortLabel: 'UnionBank' },
   PNB: { label: 'PNB Acquired Assets', color: '#38BDF8', shortLabel: 'PNB' },
   EastWest: { label: 'EastWest Bank', color: '#A78BFA', shortLabel: 'EastWest' },
+  ForeclosurePH: { label: 'Foreclosure Philippines', color: '#F97316', shortLabel: 'ForeclosurePH' },
+  Lamudi: { label: 'Lamudi Foreclosures', color: '#22C55E', shortLabel: 'Lamudi' },
+  OnePropertee: { label: 'OnePropertee Foreclosures', color: '#14B8A6', shortLabel: 'OnePropertee' },
 };
 
 export const REGION_ORDER: Array<'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao'> = [
