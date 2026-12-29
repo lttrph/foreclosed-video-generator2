@@ -8,6 +8,15 @@ const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 const POLITE_DELAY_MS = 1500;
 const IMAGE_OUTPUT_DIR = path.resolve(process.cwd(), 'public', 'images');
+const RECEIPT_OUTPUT_DIR = path.resolve(process.cwd(), 'public', 'receipts');
+const SATELLITE_OUTPUT_DIR = path.resolve(process.cwd(), 'public', 'satellite');
+
+const MIN_REAL_PHOTO_BYTES = 8 * 1024;
+const MAX_GALLERY_IMAGES = 4;
+const MAX_DETAIL_VISITS_PER_BANK = 8;
+
+const geocodeCache = new Map<string, { lat: number; lon: number } | null>();
+let lastNominatimRequestAt = 0;
 
 export interface BankScraperAdapter {
   source: Exclude<PropertySource, 'Pag-IBIG'>;
@@ -78,11 +87,22 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function downloadPropertyImage(
+function looksLikeBadImageUrl(rawUrl: string): boolean {
+  const lower = rawUrl.toLowerCase();
+  return (
+    lower.startsWith('data:') ||
+    /(logo|icon|favicon|sprite|placeholder|no[-_]?image|default[-_]?thumb|avatar|banner[-_]?ad|loading|spinner)/.test(
+      lower,
+    ) ||
+    /\.svg(\?|$)/i.test(lower)
+  );
+}
+
+async function downloadSingleImage(
   imageUrl: string | undefined,
-  listingId: string,
+  fileStem: string,
 ): Promise<string> {
-  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
+  if (!imageUrl || !/^https?:\/\//i.test(imageUrl) || looksLikeBadImageUrl(imageUrl)) {
     return '';
   }
 
@@ -91,7 +111,7 @@ async function downloadPropertyImage(
     const parsedUrl = new URL(imageUrl);
     const extMatch = parsedUrl.pathname.match(/\.(jpg|jpeg|png|webp)$/i);
     const ext = extMatch ? extMatch[0].toLowerCase() : '.jpg';
-    const fileName = `${listingId}${ext}`;
+    const fileName = `${fileStem}${ext}`;
     const targetPath = path.resolve(IMAGE_OUTPUT_DIR, fileName);
 
     if (!targetPath.startsWith(IMAGE_OUTPUT_DIR + path.sep)) {
@@ -100,14 +120,15 @@ async function downloadPropertyImage(
 
     const res = await fetch(imageUrl, {
       headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) return '';
 
     const contentType = res.headers.get('content-type') ?? '';
-    if (!contentType.startsWith('image/')) return '';
+    if (!contentType.startsWith('image/') || contentType.includes('svg')) return '';
 
     const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.byteLength < 1024 || buffer.byteLength > 8 * 1024 * 1024) {
+    if (buffer.byteLength < MIN_REAL_PHOTO_BYTES || buffer.byteLength > 8 * 1024 * 1024) {
       return '';
     }
 
@@ -118,114 +139,331 @@ async function downloadPropertyImage(
   }
 }
 
-export const bdoAdapter: BankScraperAdapter = {
+async function downloadPropertyGallery(
+  candidateUrls: string[],
+  listingId: string,
+): Promise<string[]> {
+  const uniqueUrls: string[] = [];
+  const seen = new Set<string>();
+  for (const url of candidateUrls) {
+    const clean = (url || '').trim();
+    if (!clean || seen.has(clean) || looksLikeBadImageUrl(clean)) continue;
+    if (!/^https?:\/\//i.test(clean)) continue;
+    seen.add(clean);
+    uniqueUrls.push(clean);
+  }
+
+  const saved: string[] = [];
+  for (const url of uniqueUrls) {
+    if (saved.length >= MAX_GALLERY_IMAGES) break;
+    const rel = await downloadSingleImage(url, `${listingId}-${saved.length}`);
+    if (rel) saved.push(rel);
+  }
+  return saved;
+}
+
+async function extractDetailGalleryUrls(page: Page): Promise<string[]> {
+  try {
+    return await page.$$eval('img', (imgs) => {
+      const urls: string[] = [];
+      for (const img of imgs) {
+        const rect = img.getBoundingClientRect();
+        const w = img.naturalWidth || rect.width || 0;
+        const h = img.naturalHeight || rect.height || 0;
+        // Skip tiny icons, avatars, badges, or thin banners
+        if (w < 260 && h < 180) continue;
+        if (w > 0 && h > 0 && w / h > 4.2) continue;
+        const src =
+          img.currentSrc ||
+          img.getAttribute('data-src') ||
+          img.getAttribute('data-lazy-src') ||
+          img.src ||
+          '';
+        if (src && /^https?:\/\//i.test(src)) {
+          urls.push(src);
+        }
+      }
+      return urls.slice(0, 12);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function captureSourceReceipt(
+  page: Page,
+  listingId: string,
+): Promise<string> {
+  try {
+    await fs.mkdir(RECEIPT_OUTPUT_DIR, { recursive: true });
+    const fileName = `${listingId}.png`;
+    const targetPath = path.resolve(RECEIPT_OUTPUT_DIR, fileName);
+    if (!targetPath.startsWith(RECEIPT_OUTPUT_DIR + path.sep)) return '';
+
+    const selectorCandidates = [
+      '.property-details',
+      '.listing-detail',
+      '.property-summary',
+      'main article',
+      'main',
+    ];
+
+    for (const sel of selectorCandidates) {
+      const locator = page.locator(sel).first();
+      const count = await locator.count().catch(() => 0);
+      if (count > 0) {
+        const box = await locator.boundingBox().catch(() => null);
+        if (box && box.width >= 300 && box.height >= 160) {
+          await page.screenshot({
+            path: targetPath,
+            clip: {
+              x: Math.max(0, box.x),
+              y: Math.max(0, box.y),
+              width: Math.min(1280, box.width),
+              height: Math.min(820, box.height),
+            },
+            timeout: 12000,
+          });
+          return `/receipts/${fileName}`;
+        }
+      }
+    }
+
+    await page.screenshot({
+      path: targetPath,
+      clip: { x: 0, y: 0, width: 1280, height: 760 },
+      timeout: 12000,
+    });
+    return `/receipts/${fileName}`;
+  } catch {
+    return '';
+  }
+}
+
+function latLonToTile(lat: number, lon: number, zoom: number): { x: number; y: number } {
+  const n = 2 ** zoom;
+  const x = Math.floor(((lon + 180) / 360) * n);
+  const latRad = (lat * Math.PI) / 180;
+  const y = Math.floor(
+    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n,
+  );
+  return { x, y };
+}
+
+/**
+ * Polite geocoding via OpenStreetMap Nominatim + static aerial tile from
+ * Esri World Imagery (no Google Earth scraping, proper attribution kept on screen).
+ */
+export async function fetchEsriSatelliteTile(
+  city: string,
+  province: string,
+  listingId: string,
+): Promise<{ path: string; lat: number; lon: number; approx: boolean } | null> {
+  const query = `${city}, ${province}, Philippines`.trim();
+  const cacheKey = query.toLowerCase();
+
+  try {
+    let coord = geocodeCache.get(cacheKey);
+    if (coord === undefined) {
+      const waitMs = Math.max(0, 1150 - (Date.now() - lastNominatimRequestAt));
+      if (waitMs > 0) await sleep(waitMs);
+      lastNominatimRequestAt = Date.now();
+
+      const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(query)}`;
+      const geoRes = await fetch(geoUrl, {
+        headers: {
+          'User-Agent': 'PrimeAssetRealtyPH/1.0 (https://www.youtube.com/@PrimeAssetRealtyPH)',
+          'Accept-Language': 'en',
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!geoRes.ok) {
+        geocodeCache.set(cacheKey, null);
+        return null;
+      }
+      const rows = (await geoRes.json()) as Array<{ lat?: string; lon?: string }>;
+      const first = rows?.[0];
+      const lat = first?.lat ? Number.parseFloat(first.lat) : NaN;
+      const lon = first?.lon ? Number.parseFloat(first.lon) : NaN;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        geocodeCache.set(cacheKey, null);
+        return null;
+      }
+      coord = { lat, lon };
+      geocodeCache.set(cacheKey, coord);
+    }
+
+    if (!coord) return null;
+
+    const zoom = 14;
+    const { x, y } = latLonToTile(coord.lat, coord.lon, zoom);
+    const tileUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${y}/${x}`;
+
+    await fs.mkdir(SATELLITE_OUTPUT_DIR, { recursive: true });
+    const fileName = `${listingId}.jpg`;
+    const targetPath = path.resolve(SATELLITE_OUTPUT_DIR, fileName);
+    if (!targetPath.startsWith(SATELLITE_OUTPUT_DIR + path.sep)) return null;
+
+    const tileRes = await fetch(tileUrl, {
+      headers: { 'User-Agent': 'PrimeAssetRealtyPH/1.0' },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!tileRes.ok) return null;
+
+    const buffer = Buffer.from(await tileRes.arrayBuffer());
+    if (buffer.byteLength < 2048) return null;
+
+    await fs.writeFile(targetPath, buffer);
+    return {
+      path: `/satellite/${fileName}`,
+      lat: Number(coord.lat.toFixed(5)),
+      lon: Number(coord.lon.toFixed(5)),
+      approx: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function createGenericBankAdapter(opts: {
+  source: Exclude<PropertySource, 'Pag-IBIG'>;
+  baseUrl: string;
+  listUrl: string;
+  prefix: string;
+  cardSelector: string;
+  defaultType?: string;
+}): BankScraperAdapter {
+  return {
+    source: opts.source,
+    baseUrl: opts.baseUrl,
+    listUrl: opts.listUrl,
+    async extractCards(page: Page): Promise<RawBankCard[]> {
+      return page.$$eval(
+        opts.cardSelector,
+        (nodes, cfg) =>
+          nodes.map((node, index) => {
+            const text = (sel: string) =>
+              node.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+            const link = node.querySelector('a') as HTMLAnchorElement | null;
+            const img = node.querySelector('img') as HTMLImageElement | null;
+            const rawImg =
+              img?.currentSrc ||
+              img?.getAttribute('data-src') ||
+              img?.getAttribute('data-lazy-src') ||
+              img?.src ||
+              undefined;
+
+            return {
+              code:
+                node.getAttribute('data-property-id') ||
+                node.getAttribute('data-id') ||
+                node.getAttribute('data-code') ||
+                text('.property-code, .ref-no, .listing-code, .bm-code, .code') ||
+                `${cfg.prefix}-${index + 1}`,
+              propertyType:
+                text('.property-type, .category, .type, .badge, .classification') ||
+                cfg.defaultType,
+              address:
+                text('.property-address, .address, .location, .card-title, h3, h2') ||
+                'Metro Manila',
+              lotAreaText: text('.lot-area, .lot-size, [data-field="lot"]'),
+              floorAreaText: text('.floor-area, .floor-size, [data-field="floor"]'),
+              priceText: text(
+                '.property-price, .price, .asking-price, .minimum-bid, .bm-price, [data-field="price"]',
+              ),
+              statusText: text('.status, .occupancy, .occupancy-status, .remarks, .status-tag'),
+              deadlineText: text('.deadline, .bid-date, .offer-deadline'),
+              imageUrl: rawImg,
+              sourceUrl: link?.href || window.location.href,
+            };
+          }),
+        { prefix: opts.prefix, defaultType: opts.defaultType ?? 'House & Lot' },
+      );
+    },
+  };
+}
+
+export const bdoAdapter = createGenericBankAdapter({
   source: 'BDO',
   baseUrl: 'https://www.bdo.com.ph',
   listUrl: 'https://www.bdo.com.ph/properties-for-sale',
-  async extractCards(page: Page): Promise<RawBankCard[]> {
-    return page.$$eval(
-      '.property-card, .listing-card, article[data-property-id]',
-      (nodes) =>
-        nodes.map((node, index) => {
-          const text = (sel: string) =>
-            node.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-          const link = node.querySelector('a') as HTMLAnchorElement | null;
-          const img = node.querySelector('img') as HTMLImageElement | null;
+  prefix: 'BDO',
+  cardSelector: '.property-card, .listing-card, article[data-property-id]',
+  defaultType: 'House & Lot',
+});
 
-          return {
-            code:
-              node.getAttribute('data-property-id') ||
-              text('.property-code, .ref-no') ||
-              `BDO-${index + 1}`,
-            propertyType:
-              text('.property-type, .category, .badge') || 'House & Lot',
-            address:
-              text('.property-address, .location, h3, h2') || 'Metro Manila',
-            lotAreaText: text('.lot-area, [data-field="lot"]'),
-            floorAreaText: text('.floor-area, [data-field="floor"]'),
-            priceText: text('.property-price, .price, [data-field="price"]'),
-            statusText: text('.status, .occupancy'),
-            deadlineText: text('.deadline, .bid-date'),
-            imageUrl: img?.src || img?.getAttribute('data-src') || undefined,
-            sourceUrl: link?.href || window.location.href,
-          };
-        }),
-    );
-  },
-};
-
-export const bpiBuenaManoAdapter: BankScraperAdapter = {
+export const bpiBuenaManoAdapter = createGenericBankAdapter({
   source: 'BPI',
   baseUrl: 'https://www.buenamano.ph',
   listUrl: 'https://www.buenamano.ph/properties',
-  async extractCards(page: Page): Promise<RawBankCard[]> {
-    return page.$$eval(
-      '.property-item, .card-property, .bm-property-card',
-      (nodes) =>
-        nodes.map((node, index) => {
-          const text = (sel: string) =>
-            node.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-          const link = node.querySelector('a') as HTMLAnchorElement | null;
-          const img = node.querySelector('img') as HTMLImageElement | null;
+  prefix: 'BPI',
+  cardSelector: '.property-item, .card-property, .bm-property-card',
+  defaultType: 'Residential Lot / House',
+});
 
-          return {
-            code:
-              node.getAttribute('data-id') ||
-              text('.bm-code, .property-ref') ||
-              `BPI-${index + 1}`,
-            propertyType: text('.property-type, .type') || 'Residential Lot / House',
-            address: text('.address, .location, .card-title') || 'Luzon',
-            lotAreaText: text('.lot-size, .lot-area'),
-            floorAreaText: text('.floor-size, .floor-area'),
-            priceText: text('.price, .asking-price, .bm-price'),
-            statusText: text('.classification, .occupancy, .status-tag'),
-            deadlineText: text('.offer-deadline, .deadline'),
-            imageUrl: img?.src || img?.getAttribute('data-lazy-src') || undefined,
-            sourceUrl: link?.href || window.location.href,
-          };
-        }),
-    );
-  },
-};
-
-export const securityBankAdapter: BankScraperAdapter = {
+export const securityBankAdapter = createGenericBankAdapter({
   source: 'SecurityBank',
   baseUrl: 'https://www.securitybank.com',
   listUrl: 'https://www.securitybank.com/foreclosed-properties/',
-  async extractCards(page: Page): Promise<RawBankCard[]> {
-    return page.$$eval(
-      '.foreclosed-item, .property-listing, article.property',
-      (nodes) =>
-        nodes.map((node, index) => {
-          const text = (sel: string) =>
-            node.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-          const link = node.querySelector('a') as HTMLAnchorElement | null;
-          const img = node.querySelector('img') as HTMLImageElement | null;
+  prefix: 'SBC',
+  cardSelector: '.foreclosed-item, .property-listing, article.property',
+  defaultType: 'Condominium',
+});
 
-          return {
-            code:
-              node.getAttribute('data-code') ||
-              text('.listing-code, .id') ||
-              `SBC-${index + 1}`,
-            propertyType: text('.type, .property-type') || 'Condominium',
-            address: text('.address, .location, h3') || 'Metro Manila',
-            lotAreaText: text('.lot-area'),
-            floorAreaText: text('.floor-area'),
-            priceText: text('.price, .minimum-bid'),
-            statusText: text('.occupancy-status, .remarks'),
-            deadlineText: text('.deadline'),
-            imageUrl: img?.src || undefined,
-            sourceUrl: link?.href || window.location.href,
-          };
-        }),
-    );
-  },
-};
+export const rcbcAdapter = createGenericBankAdapter({
+  source: 'RCBC',
+  baseUrl: 'https://www.rcbc.com',
+  listUrl: 'https://www.rcbc.com/properties-for-sale',
+  prefix: 'RCBC',
+  cardSelector: '.property-card, .listing-item, .card-property, article.property',
+  defaultType: 'House & Lot',
+});
+
+export const metrobankAdapter = createGenericBankAdapter({
+  source: 'Metrobank',
+  baseUrl: 'https://www.metrobank.com.ph',
+  listUrl: 'https://www.metrobank.com.ph/articles/acquired-assets',
+  prefix: 'MBTC',
+  cardSelector: '.property-card, .asset-card, .listing-card, article',
+  defaultType: 'House & Lot',
+});
+
+export const unionBankAdapter = createGenericBankAdapter({
+  source: 'UnionBank',
+  baseUrl: 'https://www.unionbankph.com',
+  listUrl: 'https://www.unionbankph.com/foreclosed-properties',
+  prefix: 'UBP',
+  cardSelector: '.property-card, .foreclosed-card, .listing-card, article.property',
+  defaultType: 'House & Lot',
+});
+
+export const pnbAdapter = createGenericBankAdapter({
+  source: 'PNB',
+  baseUrl: 'https://www.pnb.com.ph',
+  listUrl: 'https://www.pnb.com.ph/index.php/acquired-assets',
+  prefix: 'PNB',
+  cardSelector: '.property-card, .asset-item, .listing-card, tr.property-row',
+  defaultType: 'Residential Lot / House',
+});
+
+export const eastWestAdapter = createGenericBankAdapter({
+  source: 'EastWest',
+  baseUrl: 'https://www.eastwestbanker.com',
+  listUrl: 'https://www.eastwestbanker.com/properties-for-sale',
+  prefix: 'EWB',
+  cardSelector: '.property-card, .listing-card, .card-property, article.property',
+  defaultType: 'House & Lot',
+});
 
 export const BANK_ADAPTERS: BankScraperAdapter[] = [
   bdoAdapter,
   bpiBuenaManoAdapter,
   securityBankAdapter,
+  rcbcAdapter,
+  metrobankAdapter,
+  unionBankAdapter,
+  pnbAdapter,
+  eastWestAdapter,
 ];
 
 async function runAdapter(
@@ -242,11 +480,12 @@ async function runAdapter(
   });
   const page = await context.newPage();
   const normalized: PropertyListing[] = [];
+  let detailVisits = 0;
 
   try {
     await page.goto(adapter.listUrl, {
       waitUntil: 'domcontentloaded',
-      timeout: 45000,
+      timeout: 35000,
     });
     await sleep(POLITE_DELAY_MS);
 
@@ -257,12 +496,53 @@ async function runAdapter(
       if (!minimumBidPrice || minimumBidPrice < 100000) continue;
 
       const id = hashId(adapter.source, card.code);
-      const localImage = await downloadPropertyImage(card.imageUrl, id);
       const parts = card.address.split(',').map((s) => s.trim()).filter(Boolean);
       const province =
         card.province || (parts.length >= 1 ? parts[parts.length - 1] : 'Metro Manila');
       const city =
         card.city || (parts.length >= 2 ? parts[parts.length - 2] : province);
+
+      const candidateImages: string[] = [];
+      if (card.imageUrl) candidateImages.push(card.imageUrl);
+
+      let receiptImagePath = '';
+      const hasDistinctDetailUrl =
+        Boolean(card.sourceUrl) &&
+        /^https?:\/\//i.test(card.sourceUrl) &&
+        card.sourceUrl.replace(/\/+$/, '') !== adapter.listUrl.replace(/\/+$/, '');
+
+      if (hasDistinctDetailUrl && detailVisits < MAX_DETAIL_VISITS_PER_BANK) {
+        detailVisits += 1;
+        const detailPage = await context.newPage();
+        try {
+          await detailPage.goto(card.sourceUrl, {
+            waitUntil: 'domcontentloaded',
+            timeout: 22000,
+          });
+          await sleep(1100);
+          const detailImgs = await extractDetailGalleryUrls(detailPage);
+          candidateImages.push(...detailImgs);
+          receiptImagePath = await captureSourceReceipt(detailPage, id);
+        } catch {
+          // Non-fatal: continue with thumbnail if detail page blocks/times out.
+        } finally {
+          await detailPage.close().catch(() => {});
+        }
+      }
+
+      const galleryImages = await downloadPropertyGallery(candidateImages, id);
+      const primaryImage = galleryImages[0] ?? '';
+
+      // Fetch approx aerial tile for photo-verified listings (up to first 12 per bank)
+      let satelliteImagePath: string | undefined;
+      let satelliteCoords: PropertyListing['satelliteCoords'];
+      if (normalized.length < 12) {
+        const sat = await fetchEsriSatelliteTile(city, province, id);
+        if (sat) {
+          satelliteImagePath = sat.path;
+          satelliteCoords = { lat: sat.lat, lon: sat.lon, approx: sat.approx };
+        }
+      }
 
       normalized.push({
         id,
@@ -280,7 +560,12 @@ async function runAdapter(
         minimumBidPrice,
         occupancyStatus: parseOccupancy(card.statusText),
         biddingDeadline: card.deadlineText || null,
-        imageUrl: localImage,
+        imageUrl: primaryImage,
+        galleryImages,
+        receiptImagePath: receiptImagePath || undefined,
+        satelliteImagePath,
+        satelliteCoords,
+        hasRealPhoto: galleryImages.length > 0,
         sourceUrl: card.sourceUrl || adapter.baseUrl,
         scrapedAt: new Date().toISOString(),
       });
@@ -297,7 +582,7 @@ async function runAdapter(
 }
 
 export async function scrapeBanks(
-  maxPerBank = 20,
+  maxPerBank = 15,
 ): Promise<PropertyListing[]> {
   const browser = await chromium.launch({ headless: true });
   const allListings: PropertyListing[] = [];
@@ -305,7 +590,10 @@ export async function scrapeBanks(
   try {
     for (const adapter of BANK_ADAPTERS) {
       const bankListings = await runAdapter(browser, adapter, maxPerBank);
-      console.log(`[Banks] ${adapter.source}: collected ${bankListings.length} listings`);
+      const photoCount = bankListings.filter((x) => x.hasRealPhoto).length;
+      console.log(
+        `[Banks] ${adapter.source}: collected ${bankListings.length} listings (${photoCount} with real photos)`,
+      );
       allListings.push(...bankListings);
       await sleep(POLITE_DELAY_MS);
     }

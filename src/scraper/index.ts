@@ -59,8 +59,17 @@ async function run(): Promise<void> {
     });
   }
 
-  // Prioritize unoccupied properties and fresher Metro Manila / Luzon listings.
+  // Prioritize verified real-photo listings first (essential for Reels), then unoccupied, then price.
   const rankedNewListings = Array.from(uniqueBatchMap.values()).sort((a, b) => {
+    const photoScore = (item: PropertyListing) => {
+      if ((item.galleryImages?.length ?? 0) >= 2) return 3;
+      if (item.hasRealPhoto || (item.galleryImages?.length ?? 0) === 1) return 2;
+      if (item.imageUrl && /^\/?images\/|^https?:\/\//i.test(item.imageUrl)) return 1;
+      return 0;
+    };
+    const photoDiff = photoScore(b) - photoScore(a);
+    if (photoDiff !== 0) return photoDiff;
+
     const occScore = (s: PropertyListing['occupancyStatus']) =>
       s === 'Unoccupied' ? 2 : s === 'Unknown' ? 1 : 0;
     const occDiff = occScore(b.occupancyStatus) - occScore(a.occupancyStatus);

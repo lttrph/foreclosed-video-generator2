@@ -29,6 +29,11 @@ export const SOURCE_META: Record<
   BDO: { label: 'BDO Unibank', color: '#7FA6D6', shortLabel: 'BDO' },
   BPI: { label: 'BPI Buena Mano', color: '#D17A76', shortLabel: 'BPI' },
   SecurityBank: { label: 'Security Bank', color: '#B4BBD0', shortLabel: 'Security Bank' },
+  RCBC: { label: 'RCBC Properties', color: '#60A5FA', shortLabel: 'RCBC' },
+  Metrobank: { label: 'Metrobank Acquired Assets', color: '#818CF8', shortLabel: 'Metrobank' },
+  UnionBank: { label: 'UnionBank Properties', color: '#F59E0B', shortLabel: 'UnionBank' },
+  PNB: { label: 'PNB Acquired Assets', color: '#38BDF8', shortLabel: 'PNB' },
+  EastWest: { label: 'EastWest Bank', color: '#A78BFA', shortLabel: 'EastWest' },
 };
 
 export const REGION_ORDER: Array<'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao'> = [

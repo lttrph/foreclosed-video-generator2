@@ -34,6 +34,11 @@ const SOURCE_BAR_COLOR: Record<PropertyListing['source'], string> = {
   BDO: 'bg-blue-700',
   BPI: 'bg-rose-800',
   SecurityBank: 'bg-slate-800',
+  RCBC: 'bg-sky-600',
+  Metrobank: 'bg-indigo-600',
+  UnionBank: 'bg-amber-600',
+  PNB: 'bg-cyan-700',
+  EastWest: 'bg-violet-600',
 };
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -52,8 +57,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       'BDO',
       'BPI',
       'SecurityBank',
+      'RCBC',
+      'Metrobank',
+      'UnionBank',
+      'PNB',
+      'EastWest',
     ];
-    return sources.map((source) => {
+    return sources
+      .filter((s, idx) => idx < 4 || listings.some((l) => l.source === s))
+      .map((source) => {
       const items = listings.filter((l) => l.source === source);
       const avgBid =
         items.length > 0

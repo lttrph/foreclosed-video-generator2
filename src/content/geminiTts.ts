@@ -19,6 +19,7 @@ import {
 import {
   DEFAULT_STUDIO_SETTINGS,
   type PropertyListing,
+  type ReelPlan,
   type StudioSettings,
 } from '../scraper/types.js';
 
@@ -27,6 +28,7 @@ const execFileAsync = promisify(execFile);
 const ROOT = process.cwd();
 const DATA_DIR = path.resolve(ROOT, 'data');
 const CURRENT_BATCH_PATH = path.join(DATA_DIR, 'current_batch.json');
+const WEEKLY_REELS_PATH = path.join(DATA_DIR, 'weekly_reels.json');
 const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
 const MANIFEST_PATH = path.join(DATA_DIR, 'voiceover_manifest.json');
 const AUDIO_DIR = path.resolve(ROOT, 'public', 'audio');
@@ -935,8 +937,153 @@ export async function generateAllVoiceoverClips(options?: {
   return manifest;
 }
 
+/**
+ * Synthesizes all 7 weekly Case-File Reels (Mon–Sun, ~200 words each) in
+ * STRICTLY 1 SINGLE pure Gemini TTS call (gemini-3.8-flash-lite-tts, voice Kore),
+ * then splits the master WAV cleanly on natural paragraph silences via DP into
+ * 7 exact-synced Reel WAV files (`public/audio/reel-01-mon.wav` ... `reel-07-sun.wav`).
+ */
+export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest> {
+  await fs.mkdir(AUDIO_DIR, { recursive: true });
+  await fs.mkdir(CACHE_DIR, { recursive: true });
+
+  const reelsRaw = await fs.readFile(WEEKLY_REELS_PATH, 'utf-8');
+  const reels = JSON.parse(reelsRaw) as ReelPlan[];
+  if (reels.length === 0) {
+    throw new Error('data/weekly_reels.json is empty. Run `npm run build-reels` first.');
+  }
+
+  const model = process.env.GEMINI_TTS_MODEL || DEFAULT_GEMINI_TTS_MODEL;
+  const geminiVoice = process.env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE;
+
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error(
+      'GEMINI_API_KEY is required for pure Gemini TTS voiceover. Robotic edge-tts fallback is disabled.',
+    );
+  }
+
+  const spokenSegments = reels.map((r) => normalizeForTaglishTts(r.narrationScript));
+  const weights = spokenSegments.map((s) => estimateSpokenWeight(s));
+  const totalWords = spokenSegments.reduce(
+    (sum, s) => sum + s.split(/\s+/).filter(Boolean).length,
+    0,
+  );
+  const estMinutes = totalWords / 168 + ((reels.length - 1) * 0.9) / 60;
+
+  console.log(
+    `[Reels TTS] 7 weekly Reels, ${totalWords} spoken words (~${estMinutes.toFixed(1)} min incl. pauses) -> 1 single pure Gemini call (${model}, voice=${geminiVoice}).`,
+  );
+
+  const combinedText = spokenSegments.join('\n\n\n');
+  const cacheHash = hashClipKey(`reels-v1::${model}`, geminiVoice, combinedText);
+  const masterCachePath = path.join(CACHE_DIR, `gm-reels-${cacheHash}.wav`);
+  const masterOutputPath = path.resolve(AUDIO_DIR, 'weekly-reels-master.wav');
+
+  let usedCache = false;
+  let apiCallsUsed = 0;
+
+  try {
+    await fs.access(masterCachePath);
+    await fs.copyFile(masterCachePath, masterOutputPath);
+    usedCache = true;
+    console.log(`[Reels TTS] Reusing cached master WAV (${masterCachePath}) — 0 API calls used.`);
+  } catch {
+    const reelStyle =
+      'Confident, sharp Philippine investigative real estate documentary host speaking punchy natural Taglish with crisp emphasis on prices, risks, and verdict questions. Pause silently for about 1.0 second at every blank-line paragraph break.';
+    await synthesizeWithGeminiTts(combinedText, masterCachePath, model, geminiVoice, {
+      style: reelStyle,
+      preNormalized: true,
+    });
+    await fs.copyFile(masterCachePath, masterOutputPath);
+    apiCallsUsed = 1;
+  }
+
+  const totalDuration = await measureAudioDurationSeconds(masterOutputPath);
+  console.log(
+    `[Reels TTS] Master audio ready: ${(totalDuration / 60).toFixed(2)} min (${totalDuration.toFixed(1)}s). Splitting into ${reels.length} daily Reels...`,
+  );
+
+  const silences = await detectSilences(masterOutputPath, totalDuration);
+  const boundaries = computeOptimalBoundaries(silences, weights, totalDuration);
+  console.log(
+    `[Reels TTS] Detected ${silences.length} silence gaps; aligned ${boundaries.length} Reel boundaries.`,
+  );
+
+  const clips: Record<string, VoiceoverClipEntry> = {};
+
+  for (let i = 0; i < reels.length; i += 1) {
+    const reel = reels[i];
+    const rawStart = i === 0 ? 0 : boundaries[i - 1].end;
+    const rawEnd = i === reels.length - 1 ? totalDuration : boundaries[i].start;
+    const start = Math.max(0, rawStart - 0.08);
+    const end = Math.min(totalDuration, Math.max(start + 1.0, rawEnd + 0.08));
+
+    const outPath = path.resolve(AUDIO_DIR, `${reel.id}.wav`);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-i',
+      masterOutputPath,
+      '-ss',
+      start.toFixed(3),
+      '-to',
+      end.toFixed(3),
+      '-ar',
+      '24000',
+      '-ac',
+      '1',
+      '-c:a',
+      'pcm_s16le',
+      outPath,
+    ]);
+
+    const seconds = await measureAudioDurationSeconds(outPath);
+    const durationInFrames = Math.max(120, Math.ceil((seconds + 0.85) * FPS));
+    const relPath = `audio/${reel.id}.wav`;
+
+    reel.audioPath = relPath;
+    reel.audioDurationSeconds = Number(seconds.toFixed(2));
+    reel.durationInFrames = durationInFrames;
+
+    clips[reel.id] = {
+      key: reel.id,
+      kind: 'property',
+      audioPath: relPath,
+      durationSeconds: Number(seconds.toFixed(2)),
+      durationInFrames,
+      engine: usedCache ? 'cache' : 'gemini-tts',
+      text: reel.narrationScript,
+    };
+  }
+
+  const manifest: VoiceoverManifest = {
+    generatedAt: new Date().toISOString(),
+    fps: FPS,
+    voice: geminiVoice,
+    model,
+    geminiCount: usedCache ? 0 : reels.length,
+    edgeFallbackCount: 0,
+    cacheHitCount: usedCache ? reels.length : 0,
+    totalPlannedClips: reels.length,
+    complete: true,
+    mode: 'single-call',
+    apiCallsUsed,
+    clips,
+  };
+
+  await fs.writeFile(WEEKLY_REELS_PATH, JSON.stringify(reels, null, 2), 'utf-8');
+  await fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf-8');
+
+  console.log(
+    `[Reels TTS] Done! ${reels.length} synced daily Reels ready (${apiCallsUsed} Gemini API call used, ${(totalDuration / 60).toFixed(2)} min total).`,
+  );
+  return manifest;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  generateAllVoiceoverClips().catch((err) => {
+  const isReelsMode =
+    process.argv.includes('--reels') || process.env.GEMINI_TTS_TARGET === 'reels';
+  const runner = isReelsMode ? generateWeeklyReelsVoiceover : generateAllVoiceoverClips;
+  runner().catch((err) => {
     console.error('[Voiceover] Fatal error:', err);
     process.exit(1);
   });

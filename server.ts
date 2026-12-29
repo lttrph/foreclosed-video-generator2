@@ -11,6 +11,7 @@ import {
   type OccupancyStatus,
   type PropertyListing,
   type PropertySource,
+  type ReelPlan,
   type SeenIdsState,
   type StudioSettings,
 } from './src/scraper/types.ts';
@@ -19,8 +20,10 @@ import {
   sendDiscordVideoAlert,
 } from './src/utils/discordNotifier.ts';
 import { buildCapCutScriptPackage } from './src/content/capcutScript.ts';
+import { buildWeeklyReels } from './src/content/caseFileBuilder.ts';
 import {
   generateAllVoiceoverClips,
+  generateWeeklyReelsVoiceover,
   type VoiceoverManifest,
 } from './src/content/geminiTts.ts';
 
@@ -39,6 +42,7 @@ const ALLOWED_PIPELINE_FILES = [
   'src/scraper/banks.ts',
   'src/scraper/index.ts',
   'src/content/scriptGenerator.ts',
+  'src/content/caseFileBuilder.ts',
   'src/content/capcutScript.ts',
   'src/content/exportCapCutScript.ts',
   'src/content/alignVoiceover.ts',
@@ -48,6 +52,7 @@ const ALLOWED_PIPELINE_FILES = [
   'src/content/geminiTts.ts',
   'src/content/renderShorts.ts',
   'src/content/ambientGenerator.ts',
+  'src/content/sfxGenerator.ts',
   'src/data/philippinesMap.ts',
   'src/components/PhilippinesZoomMap.tsx',
   'src/remotion/index.ts',
@@ -61,6 +66,7 @@ const ALLOWED_PIPELINE_FILES = [
   'src/remotion/components/ComparisonSlide.tsx',
   'src/remotion/components/OutroSlide.tsx',
   'src/remotion/components/ShortCard.tsx',
+  'src/remotion/components/CaseFileReel.tsx',
   'src/utils/uploader.ts',
   'src/utils/uploadKit.ts',
   'src/utils/discordNotifier.ts',
@@ -68,7 +74,17 @@ const ALLOWED_PIPELINE_FILES = [
   '.env.example',
 ] as const;
 
-const VALID_SOURCES: PropertySource[] = ['Pag-IBIG', 'BDO', 'BPI', 'SecurityBank'];
+const VALID_SOURCES: PropertySource[] = [
+  'Pag-IBIG',
+  'BDO',
+  'BPI',
+  'SecurityBank',
+  'RCBC',
+  'Metrobank',
+  'UnionBank',
+  'PNB',
+  'EastWest',
+];
 const VALID_OCCUPANCY: OccupancyStatus[] = ['Occupied', 'Unoccupied', 'Unknown'];
 
 function getGeminiClient(): GoogleGenAI | null {
@@ -481,15 +497,40 @@ async function createApp() {
     }
   });
 
+  app.get('/api/reels', async (_req: Request, res: Response) => {
+    try {
+      const reelsPath = path.join(DATA_DIR, 'weekly_reels.json');
+      const reels = await readJson<ReelPlan[]>(reelsPath, []);
+      res.json({ reels });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/reels/generate', async (_req: Request, res: Response) => {
+    try {
+      const reels = await buildWeeklyReels();
+      res.json({ ok: true, reels });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message || 'Failed to build weekly Reels.' });
+    }
+  });
+
   app.post('/api/audio/generate', async (req: Request, res: Response) => {
     try {
-      const { propertyId } = (req.body ?? {}) as { propertyId?: string };
-      const manifest = await generateAllVoiceoverClips({
-        onlyListingId:
-          typeof propertyId === 'string' && propertyId.trim()
-            ? propertyId.trim()
-            : undefined,
-      });
+      const { propertyId, target } = (req.body ?? {}) as {
+        propertyId?: string;
+        target?: 'reels' | 'batch';
+      };
+      const manifest =
+        target === 'reels'
+          ? await generateWeeklyReelsVoiceover()
+          : await generateAllVoiceoverClips({
+              onlyListingId:
+                typeof propertyId === 'string' && propertyId.trim()
+                  ? propertyId.trim()
+                  : undefined,
+            });
       res.json({ ok: true, manifest });
     } catch (err) {
       const message = (err as Error).message || 'Voiceover generation failed.';

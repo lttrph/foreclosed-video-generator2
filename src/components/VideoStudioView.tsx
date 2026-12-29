@@ -25,12 +25,14 @@ import {
   formatPhp,
   getPricePerSqm,
   type PropertyListing,
+  type ReelPlan,
   type StudioSettings,
 } from '../scraper/types';
 import { buildPublishingUploadKit } from '../utils/uploadKit';
 import { buildCapCutScriptPackage } from '../content/capcutScript';
 import { normalizeForTaglishTts } from '../content/pronunciation';
 import { PhilippinesZoomMap } from './PhilippinesZoomMap';
+import { CaseFilePreview } from './CaseFilePreview';
 import {
   BROADCAST_THEME,
   REGION_TAGLINE,
@@ -112,7 +114,10 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 }) => {
   const fps = settings.fps || 24;
 
-  const [formatMode, setFormatMode] = useState<'full' | 'shorts'>('full');
+  const [formatMode, setFormatMode] = useState<'reels' | 'full' | 'shorts'>('reels');
+  const [weeklyReels, setWeeklyReels] = useState<ReelPlan[]>([]);
+  const [reelIndex, setReelIndex] = useState(0);
+  const [isBuildingReels, setIsBuildingReels] = useState(false);
   const [shortIndex, setShortIndex] = useState(0);
   const [manifest, setManifest] = useState<AudioManifestState | null>(null);
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
@@ -140,6 +145,14 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
       })
       .catch(() => {
         // Optional manifest
+      });
+    fetch('/api/reels')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { reels?: ReelPlan[] } | null) => {
+        if (data?.reels && Array.isArray(data.reels)) setWeeklyReels(data.reels);
+      })
+      .catch(() => {
+        // Optional weekly reels
       });
   }, []);
 
@@ -248,6 +261,18 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     localFrame / Math.max(1, activeSegment.durationFrames),
   );
 
+  // Active Reel (7 Weekly Case-Files)
+  const safeReelIdx = Math.min(Math.max(0, reelIndex), Math.max(0, weeklyReels.length - 1));
+  const activeReel = weeklyReels[safeReelIdx];
+  const reelDurationFrames =
+    (activeReel && manifest?.clips?.[activeReel.id]?.durationInFrames) ??
+    activeReel?.durationInFrames ??
+    1680;
+  const reelProgress =
+    formatMode === 'reels'
+      ? Math.min(1, currentFrame / Math.max(1, reelDurationFrames))
+      : localProgress;
+
   // Active Short listing
   const safeShortIdx = Math.min(Math.max(0, shortIndex), Math.max(0, listings.length - 1));
   const activeShort = listings[safeShortIdx];
@@ -282,20 +307,29 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
   }, [selectedListingId, segments, formatMode, listings]);
 
   useEffect(() => {
+    if (formatMode === 'reels') {
+      setDraftScript(activeReel?.narrationScript ?? '');
+      return;
+    }
     const targetListing = formatMode === 'shorts' ? activeShort : activeSegment.listing;
     if (targetListing) {
       setDraftScript(targetListing.narrationScript ?? '');
     } else {
       setDraftScript('');
     }
-  }, [formatMode, activeShort?.id, activeSegment.kind, activeSegment.listing?.id]);
+  }, [formatMode, activeReel?.id, activeShort?.id, activeSegment.kind, activeSegment.listing?.id]);
 
   // Playback loop
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
     let lastTime = performance.now();
-    const limit = formatMode === 'shorts' ? shortDurationFrames : totalFrames;
+    const limit =
+      formatMode === 'reels'
+        ? reelDurationFrames
+        : formatMode === 'shorts'
+          ? shortDurationFrames
+          : totalFrames;
 
     const tick = (now: number) => {
       const elapsedSec = (now - lastTime) / 1000;
@@ -313,7 +347,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, fps, playbackRate, totalFrames, formatMode, shortDurationFrames]);
+  }, [isPlaying, fps, playbackRate, totalFrames, formatMode, shortDurationFrames, reelDurationFrames]);
 
   // Real audio clip playback when generated, or gentle browser preview voice fallback.
   useEffect(() => {
@@ -334,14 +368,18 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     }
 
     const activeAudioPath =
-      formatMode === 'shorts'
-        ? manifest?.clips?.[shortClipKey]?.audioPath ?? activeShort?.audioPath ?? null
-        : activeSegment.audioPath ?? null;
+      formatMode === 'reels'
+        ? (activeReel && (manifest?.clips?.[activeReel.id]?.audioPath ?? activeReel.audioPath)) ?? null
+        : formatMode === 'shorts'
+          ? manifest?.clips?.[shortClipKey]?.audioPath ?? activeShort?.audioPath ?? null
+          : activeSegment.audioPath ?? null;
 
     const key =
-      formatMode === 'shorts'
-        ? `short:${activeShort?.id ?? ''}`
-        : `${activeSegment.kind}:${activeSegment.listing?.id ?? activeSegment.region ?? 'static'}`;
+      formatMode === 'reels'
+        ? `reel:${activeReel?.id ?? ''}`
+        : formatMode === 'shorts'
+          ? `short:${activeShort?.id ?? ''}`
+          : `${activeSegment.kind}:${activeSegment.listing?.id ?? activeSegment.region ?? 'static'}`;
 
     if (lastSpokenRef.current === key) return;
     lastSpokenRef.current = key;
@@ -359,17 +397,19 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const textToSpeak =
-        formatMode === 'shorts'
-          ? activeShort?.narrationScript ?? ''
-          : activeSegment.kind === 'property'
-            ? activeSegment.listing?.narrationScript ?? ''
-            : activeSegment.kind === 'intro'
-              ? `Welcome to ${settings.brokerageName}. This week features ${listings.length} foreclosed properties across the Philippines.`
-              : activeSegment.kind === 'chapter' && activeSegment.region
-                ? `Moving to ${activeSegment.region}.`
-                : activeSegment.kind === 'outro'
-                  ? `Contact ${settings.agentName} at ${settings.brokerageName} for bidding forms and inspection schedules.`
-                  : '';
+        formatMode === 'reels'
+          ? activeReel?.narrationScript ?? ''
+          : formatMode === 'shorts'
+            ? activeShort?.narrationScript ?? ''
+            : activeSegment.kind === 'property'
+              ? activeSegment.listing?.narrationScript ?? ''
+              : activeSegment.kind === 'intro'
+                ? `Welcome to ${settings.brokerageName}. This week features ${listings.length} foreclosed properties across the Philippines.`
+                : activeSegment.kind === 'chapter' && activeSegment.region
+                  ? `Moving to ${activeSegment.region}.`
+                  : activeSegment.kind === 'outro'
+                    ? `Subscribe to ${settings.brokerageName} for weekly foreclosed updates.`
+                    : '';
       if (!textToSpeak) return;
       const utt = new SpeechSynthesisUtterance(normalizeForTaglishTts(textToSpeak));
       const voices = window.speechSynthesis.getVoices();
@@ -388,6 +428,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     isPlaying,
     voiceEnabled,
     formatMode,
+    activeReel,
     activeSegment,
     activeShort,
     shortClipKey,
@@ -415,14 +456,45 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
     [listings, settings],
   );
 
+  const handleBuildWeeklyReels = async () => {
+    setIsBuildingReels(true);
+    setAudioStatusMsg('Selecting 7 daily BILI O PASS? Case-File Reels & writing Taglish scripts…');
+    try {
+      const res = await fetch('/api/reels/generate', { method: 'POST' });
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        reels?: ReelPlan[];
+      };
+      if (!res.ok) {
+        setAudioStatusMsg(body.error || 'Could not build weekly Reels.');
+        return;
+      }
+      if (body.reels) {
+        setWeeklyReels(body.reels);
+        setReelIndex(0);
+        setCurrentFrame(0);
+        setAudioStatusMsg(`Built ${body.reels.length} daily Case-File Reels (Mon–Sun). Ready for 1-call Gemini TTS!`);
+      }
+    } catch (err) {
+      setAudioStatusMsg((err as Error).message);
+    } finally {
+      setIsBuildingReels(false);
+    }
+  };
+
   const handleGenerateVoiceover = async () => {
     setIsGeneratingAudio(true);
-    setAudioStatusMsg('Generating full pure Gemini TTS voiceover in 1 call & syncing clips…');
+    const isReels = formatMode === 'reels';
+    setAudioStatusMsg(
+      isReels
+        ? 'Generating all 7 daily Reels in 1 pure Gemini TTS call & splitting on pauses…'
+        : 'Generating full pure Gemini TTS voiceover in 1 call & syncing clips…',
+    );
     try {
       const res = await fetch('/api/audio/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(isReels ? { target: 'reels' } : {}),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -513,8 +585,18 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
   const sourcesCount = new Set(listings.map((l) => l.source)).size;
   const clipCount = Object.keys(manifest?.clips ?? {}).length;
 
-  const currentTotalLimit = formatMode === 'shorts' ? shortDurationFrames : totalFrames;
-  const editableListing = formatMode === 'shorts' ? activeShort : activeSegment.listing;
+  const currentTotalLimit =
+    formatMode === 'reels'
+      ? reelDurationFrames
+      : formatMode === 'shorts'
+        ? shortDurationFrames
+        : totalFrames;
+  const editableListing =
+    formatMode === 'reels'
+      ? activeReel?.listing
+      : formatMode === 'shorts'
+        ? activeShort
+        : activeSegment.listing;
 
   return (
     <div className="space-y-6">
@@ -524,19 +606,19 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              setFormatMode('full');
+              setFormatMode('reels');
               setCurrentFrame(0);
               setIsPlaying(false);
               lastSpokenRef.current = '';
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              formatMode === 'full'
-                ? 'bg-white text-slate-900 shadow-xs'
+              formatMode === 'reels'
+                ? 'bg-red-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Film className="w-3.5 h-3.5" />
-            Full Broadcast (16:9)
+            <Smartphone className="w-3.5 h-3.5" />
+            7 Weekly Reels (9:16)
           </button>
           <button
             type="button"
@@ -552,12 +634,21 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5" />
-            Shorts ({listings.length} · 9:16)
+            <Film className="w-3.5 h-3.5" />
+            All Cards ({listings.length})
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleBuildWeeklyReels()}
+            disabled={isBuildingReels}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {isBuildingReels ? 'Building Reels…' : 'Rebuild 7 Reels'}
+          </button>
           <button
             type="button"
             onClick={() => void handleGenerateVoiceover()}
@@ -565,7 +656,11 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Mic className="w-3.5 h-3.5" />
-            {isGeneratingAudio ? 'Generating Voiceover…' : 'Generate Synced Voiceover'}
+            {isGeneratingAudio
+              ? 'Generating (1 Call)…'
+              : formatMode === 'reels'
+                ? 'Generate 7-Reel Voice (1 Call)'
+                : 'Generate Synced Voiceover'}
           </button>
           {clipCount > 0 ? (
             <span className="text-xs text-slate-600 font-mono tabular-nums">
@@ -584,7 +679,64 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Stage Column */}
         <div className="xl:col-span-8 space-y-4">
-          {formatMode === 'full' ? (
+          {formatMode === 'reels' ? (
+            <div className="flex flex-col items-center gap-4 py-2">
+              {weeklyReels.length > 0 ? (
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {weeklyReels.map((r, idx) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => {
+                        setReelIndex(idx);
+                        setCurrentFrame(0);
+                        setIsPlaying(false);
+                        lastSpokenRef.current = '';
+                      }}
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded-md border transition-colors cursor-pointer ${
+                        idx === safeReelIdx
+                          ? 'bg-red-600 border-red-600 text-white'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {r.dayLabel}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {activeReel ? (
+                <>
+                  <div className="relative w-full max-w-[340px] aspect-[9/16] rounded-xl overflow-hidden shadow-xl select-none border border-slate-800">
+                    <CaseFilePreview
+                      reel={activeReel}
+                      allListings={listings}
+                      settings={settings}
+                      progress={reelProgress}
+                    />
+                  </div>
+                  <div className="text-center space-y-0.5 max-w-sm">
+                    <div className="text-xs font-bold text-slate-900">
+                      {activeReel.dayName} · {activeReel.angleTitle}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {activeReel.listing.location.city}, {activeReel.listing.location.province} ·{' '}
+                      {activeReel.narrationScript.split(/\s+/).filter(Boolean).length} words (~
+                      {Math.round(activeReel.audioDurationSeconds ?? 70)}s)
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="border border-dashed border-slate-300 bg-white rounded-xl p-10 text-center space-y-3 max-w-sm">
+                  <div className="text-sm font-semibold text-slate-800">
+                    No weekly Reels built yet
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Click &ldquo;Rebuild 7 Reels&rdquo; to select Mon–Sun BILI O PASS? Case-Files from your batch.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : formatMode === 'full' ? (
             <div
               className="relative aspect-video w-full rounded-lg overflow-hidden shadow-md select-none"
               style={{
@@ -1000,11 +1152,19 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    formatMode === 'shorts'
-                      ? (setShortIndex((i) => Math.max(0, i - 1)), setCurrentFrame(0))
-                      : jumpToSegment(activeSegmentIndex - 1)
+                    formatMode === 'reels'
+                      ? (setReelIndex((i) => Math.max(0, i - 1)), setCurrentFrame(0))
+                      : formatMode === 'shorts'
+                        ? (setShortIndex((i) => Math.max(0, i - 1)), setCurrentFrame(0))
+                        : jumpToSegment(activeSegmentIndex - 1)
                   }
-                  disabled={formatMode === 'shorts' ? safeShortIdx <= 0 : activeSegmentIndex <= 0}
+                  disabled={
+                    formatMode === 'reels'
+                      ? safeReelIdx <= 0
+                      : formatMode === 'shorts'
+                        ? safeShortIdx <= 0
+                        : activeSegmentIndex <= 0
+                  }
                   className="p-2 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                   aria-label="Previous"
                 >
@@ -1021,14 +1181,18 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    formatMode === 'shorts'
-                      ? (setShortIndex((i) => Math.min(listings.length - 1, i + 1)), setCurrentFrame(0))
-                      : jumpToSegment(activeSegmentIndex + 1)
+                    formatMode === 'reels'
+                      ? (setReelIndex((i) => Math.min(weeklyReels.length - 1, i + 1)), setCurrentFrame(0))
+                      : formatMode === 'shorts'
+                        ? (setShortIndex((i) => Math.min(listings.length - 1, i + 1)), setCurrentFrame(0))
+                        : jumpToSegment(activeSegmentIndex + 1)
                   }
                   disabled={
-                    formatMode === 'shorts'
-                      ? safeShortIdx >= listings.length - 1
-                      : activeSegmentIndex >= segments.length - 1
+                    formatMode === 'reels'
+                      ? safeReelIdx >= weeklyReels.length - 1
+                      : formatMode === 'shorts'
+                        ? safeShortIdx >= listings.length - 1
+                        : activeSegmentIndex >= segments.length - 1
                   }
                   className="p-2 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                   aria-label="Next"

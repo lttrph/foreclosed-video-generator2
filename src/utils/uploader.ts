@@ -10,14 +10,14 @@ import type { PropertyListing, StudioSettings } from '../scraper/types.js';
 const execFileAsync = promisify(execFile);
 
 const VIDEO_PATH = path.resolve(process.cwd(), 'out', 'foreclosed-weekly.mp4');
+const REELS_ZIP_PATH = path.resolve(process.cwd(), 'out', 'bili-o-pass-weekly-reels.zip');
 const VIDEO_URL_CACHE = path.resolve(process.cwd(), 'out', 'video_url.txt');
 const CURRENT_BATCH_PATH = path.resolve(process.cwd(), 'data', 'current_batch.json');
 const SETTINGS_PATH = path.resolve(process.cwd(), 'data', 'settings.json');
 
 /**
- * Uploads the rendered MP4 to a FREE GitHub Release asset so you get a direct
- * downloadable link to send to Discord for manual YouTube & Facebook upload.
- * Requires GITHUB_TOKEN (automatically provided inside GitHub Actions!).
+ * Uploads the weekly 7-Reel ZIP pack (or optional legacy MP4) to a FREE GitHub
+ * Release asset so you get a direct downloadable link to send to Discord.
  */
 async function uploadToGitHubRelease(filePath: string): Promise<string> {
   const repo = process.env.GITHUB_REPOSITORY || process.env.GH_REPO;
@@ -26,17 +26,18 @@ async function uploadToGitHubRelease(filePath: string): Promise<string> {
     ? `-r${process.env.GITHUB_RUN_NUMBER}`
     : '';
   const tag = `weekly-${dateStamp}`;
-  const assetName = `PH-Foreclosed-Weekly-720p-${dateStamp}${runSuffix}.mp4`;
+  const isZip = filePath.endsWith('.zip');
+  const assetName = isZip
+    ? `BILI-O-PASS-7-Reels-${dateStamp}${runSuffix}.zip`
+    : `PH-Foreclosed-Weekly-720p-${dateStamp}${runSuffix}.mp4`;
 
   if (!repo) {
     throw new Error('GITHUB_REPOSITORY (or GH_REPO) is required for github-release uploads.');
   }
 
-  // Copy MP4 with clean dated filename for release asset.
   const datedPath = path.resolve(process.cwd(), 'out', assetName);
   await fs.copyFile(filePath, datedPath);
 
-  // Create release if it does not exist, then upload/overwrite the MP4 asset.
   try {
     await execFileAsync('gh', ['release', 'view', tag, '--repo', repo]);
   } catch {
@@ -47,9 +48,9 @@ async function uploadToGitHubRelease(filePath: string): Promise<string> {
       '--repo',
       repo,
       '--title',
-      `Weekly Foreclosed Briefing (${dateStamp})`,
+      `Weekly BILI O PASS Reels (${dateStamp})`,
       '--notes',
-      'Automated 720p/24fps Taglish copyright-free Philippine foreclosed property briefing video with animated PH zoom map, ready for manual YouTube and Facebook upload.',
+      'Automated 7 daily vertical 9:16 Case-File Reels (Mon–Sun) with pure Gemini TTS voiceover, real bank listing photos, source receipts, and procedural SFX for Prime Asset Realty PH.',
     ]);
   }
 
@@ -63,26 +64,28 @@ async function uploadToGitHubRelease(filePath: string): Promise<string> {
     '--clobber',
   ]);
 
-  const shortsZipPath = path.resolve(process.cwd(), 'out', 'foreclosed-shorts-pack.zip');
-  try {
-    await fs.access(shortsZipPath);
-    const shortsAssetName = `PH-Foreclosed-Shorts-Pack-${dateStamp}${runSuffix}.zip`;
-    const datedShortsZip = path.resolve(process.cwd(), 'out', shortsAssetName);
-    await fs.copyFile(shortsZipPath, datedShortsZip);
-    await execFileAsync('gh', [
-      'release',
-      'upload',
-      tag,
-      datedShortsZip,
-      '--repo',
-      repo,
-      '--clobber',
-    ]);
-    console.log(
-      `[Upload] Free GitHub Release Shorts pack ready: https://github.com/${repo}/releases/download/${tag}/${shortsAssetName}`,
-    );
-  } catch {
-    // Optional Shorts archive not present for this run.
+  if (!isZip) {
+    const shortsZipPath = path.resolve(process.cwd(), 'out', 'foreclosed-shorts-pack.zip');
+    try {
+      await fs.access(shortsZipPath);
+      const shortsAssetName = `PH-Foreclosed-Shorts-Pack-${dateStamp}${runSuffix}.zip`;
+      const datedShortsZip = path.resolve(process.cwd(), 'out', shortsAssetName);
+      await fs.copyFile(shortsZipPath, datedShortsZip);
+      await execFileAsync('gh', [
+        'release',
+        'upload',
+        tag,
+        datedShortsZip,
+        '--repo',
+        repo,
+        '--clobber',
+      ]);
+      console.log(
+        `[Upload] Free GitHub Release Shorts pack ready: https://github.com/${repo}/releases/download/${tag}/${shortsAssetName}`,
+      );
+    } catch {
+      // Optional archive not present
+    }
   }
 
   const directUrl = `https://github.com/${repo}/releases/download/${tag}/${assetName}`;
@@ -111,7 +114,10 @@ async function uploadToGoogleDrive(filePath: string): Promise<string> {
   const drive = google.drive({ version: 'v3', auth });
 
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const fileName = `PH-Foreclosed-Weekly-${dateStamp}.mp4`;
+  const isZip = filePath.endsWith('.zip');
+  const fileName = isZip
+    ? `BILI-O-PASS-7-Reels-${dateStamp}.zip`
+    : `PH-Foreclosed-Weekly-${dateStamp}.mp4`;
 
   const response = await drive.files.create({
     requestBody: {
@@ -119,7 +125,7 @@ async function uploadToGoogleDrive(filePath: string): Promise<string> {
       parents: [folderId],
     },
     media: {
-      mimeType: 'video/mp4',
+      mimeType: isZip ? 'application/zip' : 'video/mp4',
       body: createReadStream(filePath),
     },
     fields: 'id, webViewLink',
@@ -130,24 +136,34 @@ async function uploadToGoogleDrive(filePath: string): Promise<string> {
   return url;
 }
 
+async function resolvePrimaryArtifact(): Promise<string> {
+  try {
+    await fs.access(REELS_ZIP_PATH);
+    return REELS_ZIP_PATH;
+  } catch {
+    return VIDEO_PATH;
+  }
+}
+
 async function run(): Promise<void> {
   const target = (process.env.UPLOAD_TARGET || 'github-release').toLowerCase();
   let videoUrl = '';
 
   if (target !== 'none' && target !== 'artifact') {
-    await fs.access(VIDEO_PATH);
+    const artifactPath = await resolvePrimaryArtifact();
+    await fs.access(artifactPath);
     if (target === 'github-release') {
-      videoUrl = await uploadToGitHubRelease(VIDEO_PATH);
+      videoUrl = await uploadToGitHubRelease(artifactPath);
     } else if (target === 'gdrive') {
-      videoUrl = await uploadToGoogleDrive(VIDEO_PATH);
+      videoUrl = await uploadToGoogleDrive(artifactPath);
     } else {
       console.log(
-        `[Upload] Unrecognized free target "${target}". Skipping upload; MP4 stays in out/foreclosed-weekly.mp4.`,
+        `[Upload] Unrecognized free target "${target}". Skipping upload; artifact stays at ${artifactPath}.`,
       );
     }
   } else {
     console.log(
-      '[Upload] UPLOAD_TARGET is artifact/none. Video remains in out/foreclosed-weekly.mp4 for GitHub Actions artifact upload.',
+      '[Upload] UPLOAD_TARGET is artifact/none. Artifacts remain in out/ for GitHub Actions download.',
     );
   }
 

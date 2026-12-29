@@ -1,12 +1,36 @@
-export type PropertySource = 'Pag-IBIG' | 'BDO' | 'BPI' | 'SecurityBank';
+export type PropertySource =
+  | 'Pag-IBIG'
+  | 'BDO'
+  | 'BPI'
+  | 'SecurityBank'
+  | 'RCBC'
+  | 'Metrobank'
+  | 'UnionBank'
+  | 'PNB'
+  | 'EastWest';
 
 export type OccupancyStatus = 'Occupied' | 'Unoccupied' | 'Unknown';
+
+export type ReelAngle =
+  | 'lowest-bid'
+  | 'biggest-discount'
+  | 'ready-to-move'
+  | 'condo-steal'
+  | 'lot-play'
+  | 'metro-pick'
+  | 'red-flag-audit';
 
 export interface PropertyLocation {
   city: string;
   province: string;
   region?: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
   fullAddress: string;
+}
+
+export interface SatelliteCoords {
+  lat: number;
+  lon: number;
+  approx: boolean;
 }
 
 export interface PropertyListing {
@@ -22,9 +46,40 @@ export interface PropertyListing {
   occupancyStatus: OccupancyStatus;
   biddingDeadline: string | null;
   imageUrl: string;
+  galleryImages?: string[];
+  receiptImagePath?: string;
+  satelliteImagePath?: string;
+  satelliteCoords?: SatelliteCoords;
+  hasRealPhoto?: boolean;
   sourceUrl: string;
   scrapedAt?: string;
   narrationScript?: string;
+  audioPath?: string;
+  audioDurationSeconds?: number;
+  durationInFrames?: number;
+}
+
+export interface ReelFunnelCounts {
+  totalScanned: number;
+  photoVerified: number;
+  spotlight: number;
+}
+
+export interface ReelPlan {
+  id: string;
+  dayIndex: number; // 0 = Mon ... 6 = Sun
+  dayLabel: string; // e.g. "MON"
+  dayName: string; // e.g. "Monday"
+  angle: ReelAngle;
+  angleTitle: string; // e.g. "PINAKAMURANG ENTRY"
+  hookLine: string;
+  stampLabel: string; // e.g. "UNOCCUPIED"
+  stampColor: 'crimson' | 'emerald' | 'amber';
+  verdictQuestion: string;
+  honestCatch: string;
+  funnelCounts: ReelFunnelCounts;
+  listing: PropertyListing;
+  narrationScript: string;
   audioPath?: string;
   audioDurationSeconds?: number;
   durationInFrames?: number;
