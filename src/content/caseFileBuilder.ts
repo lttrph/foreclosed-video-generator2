@@ -267,7 +267,7 @@ async function generateScriptsInSingleCall(
       `IMPORTANT: NEVER mention any day of the week (no Monday, Tuesday, etc., no "araw-araw", no "ngayong linggo") because videos are uploaded on random days.`,
       `Each script must be 175 to 200 words (about 68-78 seconds spoken calmly):`,
       `ALWAYS start each script with: "Sa ${funnel.totalScanned} foreclosed properties na ating sinuri, ${funnel.photoVerified} lamang ang may aktwal na larawan..."`,
-      `Beat 1: Calm opening + funnel + location & source ("Bili o pass? Tingnan po natin...")`,
+      `Beat 1: Calm opening + funnel + location & source ("Bili o pass? Tingnan po natin...") — if mentioning the label, use the exact angle title provided (e.g. "Foreclosed Watch"), do not substitute a bare "Case 7".`,
       `Beat 2: Actual listing photo mention (from the official source)`,
       `Beat 3: Clear official numbers (minimum bid, lot/floor area, price per sqm)`,
       `Beat 4: Simple financial guide (estimated market value if given, 20-year monthly estimate)`,

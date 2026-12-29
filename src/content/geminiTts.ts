@@ -946,8 +946,8 @@ interface AlignedBoundary {
   start: number;
   end: number;
   confidence?: number;
-  endWord?: string;
-  startWord?: string;
+  beforeCut?: string;
+  afterCut?: string;
 }
 
 async function runLocalExactAligner(
