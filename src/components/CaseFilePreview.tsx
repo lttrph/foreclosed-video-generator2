@@ -60,7 +60,10 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
     listing.imageUrl,
   ].filter((u): u is string => Boolean(getRealListingImagePath(u)));
   const uniquePhotos = Array.from(new Set(verifiedPhotos));
-  const activePhoto = uniquePhotos[Math.min(Math.max(0, uniquePhotos.length - 1), Math.floor(sp * uniquePhotos.length))];
+  const activePhotoIdx = uniquePhotos.length > 0
+    ? Math.min(uniquePhotos.length - 1, Math.floor(sp * uniquePhotos.length))
+    : 0;
+  const activePhoto = uniquePhotos[activePhotoIdx];
   const discount = getDiscountPercent(listing);
   const ppsqm = getPricePerSqm(listing);
   const monthly = estimateMonthlyAmortization(listing.minimumBidPrice);
@@ -130,7 +133,7 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
         <div className="absolute inset-x-3 top-14 bottom-24 flex flex-col items-center justify-between">
           <div className="text-center">
             <div className="text-[9px] font-extrabold tracking-[0.22em] text-red-500 uppercase">
-              {sp < 0.45 ? 'Scanning Deals' : sp < 0.78 ? 'Filtering Real Photos' : 'Today’s Case File'}
+              {sp < 0.45 ? 'Scanning Deals' : sp < 0.78 ? 'Filtering Real Photos' : 'Featured Case File'}
             </div>
             <div
               className="text-6xl font-black font-mono tabular-nums leading-none mt-1"
@@ -225,7 +228,7 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
                   className="w-full h-full object-cover"
                 />
                 <span className="absolute top-2 left-2 px-1.5 py-0.5 text-[9px] font-extrabold bg-black/80 text-emerald-400 border border-emerald-400/60 rounded">
-                  ACTUAL LISTING PHOTO
+                  ACTUAL LISTING PHOTO ({activePhotoIdx + 1}/{uniquePhotos.length})
                 </span>
               </>
             ) : listing.satelliteImagePath ? (
@@ -269,55 +272,59 @@ export const CaseFilePreview: React.FC<CaseFilePreviewProps> = ({
             <span className="font-black tracking-[0.16em] text-red-500">OFFICIAL RECEIPT</span>
             <span className="text-neutral-400 truncate max-w-[140px]">{listing.propertyType}</span>
           </div>
-          <div className="relative flex-1 rounded-lg border border-white/15 bg-[#12151C] p-4 flex flex-col justify-between overflow-hidden">
-            {listing.receiptImagePath ? (
-              <img
-                src={`/${listing.receiptImagePath.replace(/^\/+/, '')}`}
-                alt="Official listing receipt"
-                className="w-full h-full object-cover absolute inset-0"
-              />
-            ) : (
-              <>
-                <div>
-                  <div className="text-[9px] uppercase tracking-[0.15em] font-bold" style={{ color: '#E7CB91' }}>
-                    {srcMeta.label}
-                  </div>
-                  <div className="text-xs font-semibold mt-1 leading-snug">
-                    {listing.location.fullAddress}
-                  </div>
+          <div className="relative flex-1 rounded-lg border border-white/15 bg-[#12151C] p-4 flex flex-col justify-between gap-2.5 overflow-hidden">
+            <div>
+              <div className="text-[9px] uppercase tracking-[0.15em] font-bold" style={{ color: '#E7CB91' }}>
+                {srcMeta.label} · Public Foreclosure Record
+              </div>
+              {listing.propertyCode && /^\d{6,}$/.test(listing.propertyCode) ? (
+                <div className="text-[8px] font-mono text-neutral-400 mt-0.5">
+                  REF #{listing.propertyCode}
                 </div>
-                <div className="bg-red-500/15 border-l-4 border-red-500 p-2.5 rounded">
-                  <div className="text-[8px] text-neutral-300 tracking-[0.12em]">MINIMUM BID PRICE</div>
-                  <div className="text-2xl font-black font-mono mt-0.5" style={{ color: '#E7CB91' }}>
-                    {formatPhp(listing.minimumBidPrice)}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-[10px] border-t border-white/10 pt-2">
-                  <div>
-                    <div className="text-[8px] text-neutral-400">AREA</div>
-                    <div className="font-mono font-bold">
-                      {listing.lotAreaSqm ? `${listing.lotAreaSqm} sqm` : listing.floorAreaSqm ? `${listing.floorAreaSqm} sqm` : '—'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[8px] text-neutral-400">DEADLINE</div>
-                    <div className="font-mono font-bold truncate">
-                      {listing.biddingDeadline ?? 'Confirm'}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
+              ) : null}
+              <div className="text-xs font-semibold mt-1.5 leading-snug">
+                {listing.location.fullAddress}
+              </div>
+            </div>
 
-            <div
-              className="absolute top-[74px] right-3 px-2.5 py-1 rounded text-[10px] font-black tracking-wider border-2 bg-black/92"
-              style={{
-                borderColor: stampHex,
-                color: stampHex,
-                transform: 'rotate(-7deg)',
-              }}
-            >
-              {reel.stampLabel}
+            <div className="flex justify-end pr-1">
+              <div
+                className="px-2.5 py-1 rounded text-[10px] font-black tracking-wider border-2 bg-black/92"
+                style={{
+                  borderColor: stampHex,
+                  color: stampHex,
+                  transform: 'rotate(-5deg)',
+                }}
+              >
+                {reel.stampLabel}
+              </div>
+            </div>
+
+            <div className="bg-red-500/15 border-l-4 border-red-500 p-2.5 rounded">
+              <div className="text-[8px] text-neutral-300 tracking-[0.12em]">MINIMUM BID PRICE</div>
+              <div className="text-2xl font-black font-mono mt-0.5" style={{ color: '#E7CB91' }}>
+                {formatPhp(listing.minimumBidPrice)}
+              </div>
+              {ppsqm ? (
+                <div className="text-[9px] font-mono text-neutral-400 mt-0.5">
+                  {formatPhp(ppsqm)} / sqm
+                </div>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[10px] border-t border-white/10 pt-2">
+              <div>
+                <div className="text-[8px] text-neutral-400">AREA</div>
+                <div className="font-mono font-bold">
+                  {listing.lotAreaSqm ? `${listing.lotAreaSqm} sqm` : listing.floorAreaSqm ? `${listing.floorAreaSqm} sqm` : 'Verify'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[8px] text-neutral-400">DEADLINE</div>
+                <div className="font-mono font-bold leading-tight">
+                  {listing.biddingDeadline ?? 'Confirm'}
+                </div>
+              </div>
             </div>
           </div>
         </div>

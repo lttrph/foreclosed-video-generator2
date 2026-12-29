@@ -491,7 +491,7 @@ async function createApp() {
       const manifest = await readJson<VoiceoverManifest>(manifestPath, {
         generatedAt: '',
         fps: 24,
-        voice: 'Kore',
+        voice: 'Achernar',
         model: 'gemini-3.8-flash-lite-tts',
         geminiCount: 0,
         edgeFallbackCount: 0,

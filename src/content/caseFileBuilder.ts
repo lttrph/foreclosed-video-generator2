@@ -19,7 +19,7 @@ const ALL_SCRAPED_PATH = path.join(DATA_DIR, 'all_scraped_listings.json');
 const CURRENT_BATCH_PATH = path.join(DATA_DIR, 'current_batch.json');
 const WEEKLY_REELS_PATH = path.join(DATA_DIR, 'weekly_reels.json');
 const FPS = 24;
-const WORDS_PER_SECOND = 2.75; // Kore reads natural Taglish ~165 wpm
+const WORDS_PER_SECOND = 2.55; // Achernar reads clear Philippine English/Tagalog ~153 wpm
 const MAX_REELS_PER_RUN = 7;
 
 interface AngleSlot {
@@ -27,6 +27,7 @@ interface AngleSlot {
   caseLabel: string; // Evergreen badge — NO day names!
   angle: ReelAngle;
   angleTitle: string;
+  matches?: (item: PropertyListing) => boolean;
   score: (item: PropertyListing) => number;
 }
 
@@ -51,6 +52,7 @@ const ANGLE_SLOTS: AngleSlot[] = [
     caseLabel: 'CASE #02',
     angle: 'biggest-discount',
     angleTitle: 'MALAKING DISCOUNT',
+    matches: (item) => (getDiscountPercent(item) ?? 0) >= 10,
     score: (item) => (getDiscountPercent(item) ?? 0) * 12,
   },
   {
@@ -58,49 +60,50 @@ const ANGLE_SLOTS: AngleSlot[] = [
     caseLabel: 'CASE #03',
     angle: 'ready-to-move',
     angleTitle: 'UNOCCUPIED PICK',
-    score: (item) =>
-      (item.occupancyStatus === 'Unoccupied' ? 280 : 0) +
-      (getDiscountPercent(item) ?? 0) * 4,
+    matches: (item) => item.occupancyStatus === 'Unoccupied',
+    score: (item) => 280 + (getDiscountPercent(item) ?? 0) * 4,
   },
   {
     slotIndex: 3,
     caseLabel: 'CASE #04',
     angle: 'condo-steal',
     angleTitle: 'CONDO STEAL',
-    score: (item) =>
-      (/condo/i.test(item.propertyType) ? 320 : 0) +
-      (getDiscountPercent(item) ?? 0) * 3,
+    matches: (item) => /condo/i.test(item.propertyType),
+    score: (item) => 320 + (getDiscountPercent(item) ?? 0) * 3,
   },
   {
     slotIndex: 4,
     caseLabel: 'CASE #05',
     angle: 'lot-play',
     angleTitle: 'LOT INVESTMENT',
-    score: (item) =>
-      (/lot only|vacant lot|^lot$/i.test(item.propertyType) ? 320 : 0) +
-      (item.lotAreaSqm && item.lotAreaSqm > 120 ? 120 : 0),
+    matches: (item) => /lot only|vacant lot|residential lot|^lot$/i.test(item.propertyType),
+    score: (item) => 320 + (item.lotAreaSqm && item.lotAreaSqm > 120 ? 120 : 0),
   },
   {
     slotIndex: 5,
     caseLabel: 'CASE #06',
     angle: 'metro-pick',
     angleTitle: 'METRO MANILA PICK',
-    score: (item) =>
-      (item.location.region === 'Metro Manila' ? 320 : 0) +
-      (item.occupancyStatus === 'Unoccupied' ? 80 : 0),
+    matches: (item) => item.location.region === 'Metro Manila',
+    score: (item) => 320 + (item.occupancyStatus === 'Unoccupied' ? 80 : 0),
   },
   {
     slotIndex: 6,
     caseLabel: 'CASE #07',
     angle: 'red-flag-audit',
     angleTitle: 'RED-FLAG AUDIT',
-    score: (item) =>
-      item.occupancyStatus === 'Occupied'
-        ? 360
-        : item.occupancyStatus === 'Unknown'
-          ? 140
-          : 40,
+    matches: (item) => item.occupancyStatus === 'Occupied' || item.occupancyStatus === 'Unknown',
+    score: (item) => (item.occupancyStatus === 'Occupied' ? 360 : 180),
   },
+];
+
+const FALLBACK_ANGLE_TITLES = [
+  'DEAL SPOTLIGHT',
+  'VALUE CHECK',
+  'LISTING AUDIT',
+  'FORECLOSED WATCH',
+  'BUDGET CHECK',
+  'PROPERTY AUDIT',
 ];
 
 function getStampForListing(
@@ -131,34 +134,45 @@ function getStampForListing(
 
 function getHonestCatch(listing: PropertyListing): string {
   if (listing.occupancyStatus === 'Occupied') {
-    return 'Occupied pa ang unit — may eviction/settlement cost at timeline bago mag-move in. As-Is, Where-Is!';
+    return 'May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.';
   }
   if (listing.occupancyStatus === 'Unknown') {
-    return 'Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.';
+    return 'Hindi pa kumpirmado ang occupancy — mag-ocular inspection muna at suriin ang TCT, real property tax, at HOA dues.';
   }
-  return 'Unoccupied ayon sa listing, pero As-Is Where-Is pa rin — i-verify ang repair budget, unpaid tax, at title status.';
+  return 'Ayon sa record ay unoccupied ito, ngunit sold As-Is, Where-Is pa rin — i-check ang repair budget, buwis, at status ng titulo.';
 }
 
 function getHookLine(angle: ReelAngle, listing: PropertyListing): string {
   const price = `₱${Math.round(listing.minimumBidPrice).toLocaleString('en-PH')}`;
   const discount = getDiscountPercent(listing);
+  const propLabel = listing.propertyType || 'foreclosed property';
   switch (angle) {
     case 'lowest-bid':
-      return `${price} na lang ang minimum bid sa ${listing.location.city}!`;
+      return `${price} minimum bid sa ${listing.location.city} — sulit ba?`;
     case 'biggest-discount':
       return discount
-        ? `Nasa ${discount}% BELOW market value daw ito sa ${listing.location.city}!`
-        : `Malaking markdown ba talaga itong ${listing.location.city} foreclosed unit?`;
+        ? `Nasa ${discount}% below estimated market value sa ${listing.location.city}`
+        : `${propLabel} sa ${listing.location.city} sa halagang ${price}`;
     case 'ready-to-move':
-      return `UNOCCUPIED ${listing.propertyType} sa ${listing.location.city} — sulit ba?`;
+      return listing.occupancyStatus === 'Unoccupied'
+        ? `Unoccupied ${propLabel} sa ${listing.location.city} — bili o pass?`
+        : `${propLabel} sa ${listing.location.city} sa halagang ${price}`;
     case 'condo-steal':
-      return `Foreclosed condo sa ${listing.location.city} for ${price} — bili o pass?`;
+      return /condo/i.test(listing.propertyType)
+        ? `Foreclosed condominium sa ${listing.location.city} for ${price}`
+        : `${propLabel} sa ${listing.location.city} for ${price}`;
     case 'lot-play':
-      return `Murang lupa sa ${listing.location.province} — smart investment o sakit ng ulo?`;
+      return /lot only|vacant lot|residential lot|^lot$/i.test(listing.propertyType)
+        ? `Foreclosed lot sa ${listing.location.province} — magandang investment ba?`
+        : `${propLabel} sa ${listing.location.city}, ${listing.location.province}`;
     case 'metro-pick':
-      return `Metro Manila foreclosed deal sa ${listing.location.city}: ${price}!`;
+      return listing.location.region === 'Metro Manila'
+        ? `Metro Manila foreclosed listing sa ${listing.location.city}: ${price}`
+        : `${propLabel} sa ${listing.location.city}: ${price}`;
     case 'red-flag-audit':
-      return `HUWAG MAG-BID bago mo makita itong red flag sa ${listing.location.city}!`;
+      return listing.occupancyStatus === 'Occupied'
+        ? `Occupied property sa ${listing.location.city} — suriin bago mag-bid`
+        : `Paalala bago mag-bid sa ${listing.location.city}: ${price}`;
   }
 }
 
@@ -174,36 +188,36 @@ export function buildFallbackCaseFileScript(
   const discount = getDiscountPercent(listing);
   const areaPhrase =
     listing.floorAreaSqm && listing.floorAreaSqm > 0
-      ? `${listing.floorAreaSqm} square meters floor area`
+      ? `${listing.floorAreaSqm} square meters ang floor area`
       : listing.lotAreaSqm && listing.lotAreaSqm > 0
-        ? `${listing.lotAreaSqm} square meters lot area`
-        : 'confirm exact area sa official sheet';
+        ? `${listing.lotAreaSqm} square meters ang lot area`
+        : 'pakikumpirma ang eksaktong sukat sa opisyal na listahan';
   const mktPhrase =
     listing.estimatedMarketValue && discount
-      ? `Nasa ${Math.round(listing.estimatedMarketValue).toLocaleString('en-PH')} pesos ang estimated market value, kaya may around ${discount} percent discount ka.`
-      : 'I-compare ito sa current zonal at market value sa paligid bago mag-offer.';
+      ? `Nasa ${Math.round(listing.estimatedMarketValue).toLocaleString('en-PH')} pesos ang estimated market value, kaya may humigit-kumulang ${discount} percent na bawas sa presyo.`
+      : 'Mahalagang ihambing ito sa kasalukuyang market at zonal value sa paligid bago magsumite ng offer.';
   const psmPhrase = ppsqm
-    ? `Lumalabas na ${ppsqm.toLocaleString('en-PH')} pesos per square meter.`
+    ? `Lumalabas itong nasa ${ppsqm.toLocaleString('en-PH')} pesos per square meter.`
     : '';
   const deadlinePhrase = listing.biddingDeadline
-    ? `Deadline ng submission: ${listing.biddingDeadline}.`
-    : 'I-confirm agad ang active bidding cutoff sa official portal.';
+    ? `Ang schedule o deadline ng bidding ay ${listing.biddingDeadline}.`
+    : 'Pakikumpirma po ang aktibong petsa ng bidding sa opisyal na portal.';
 
   const occLine =
     listing.occupancyStatus === 'Occupied'
-      ? 'Pero heto ang malaking catch: OCCUPIED pa ang property! Ibig sabihin, ikaw ang haharap sa settlement o turnover timeline bago ka makalipat.'
+      ? 'Isang mahalagang paalala: may nakatira pa sa property na ito. Ibig sabihin, kailangan po ninyong paghandaan ang proseso at panahon bago ito ma-turnover.'
       : listing.occupancyStatus === 'Unoccupied'
-        ? 'Magandang senyales: nakalista itong UNOCCUPIED, kaya mas mabilis ang ocular at turnover — pero i-check pa rin ang totoong condition ng bubong at pader.'
-        : 'Paalala lang: verify occupancy pa ito. Huwag kang mag-bid nang nakapikit — puntahan muna ang barangay at actual unit.';
+        ? 'Magandang punto na nakalista ito bilang unoccupied, kaya mas madali ang inspeksyon at turnover. Gayunpaman, suriin pa rin ang aktwal na kundisyon ng bahay.'
+        : 'Paalala lamang na hindi pa kumpirmado ang occupancy status. Mainam na bumisita muna sa mismong lugar at sa barangay bago mag-bid.';
 
   return [
-    `Sa ${funnel.totalScanned} foreclosed properties na na-scan natin, ${funnel.photoVerified} lang ang may totoong listing photo — at heto ang isa para sa ${slot.angleTitle}.`,
-    `Bili o Pass? Tingnan natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province} mula sa ${srcName}.`,
-    `Heto ang actual listing photo mula mismo sa ${srcName} — walang fake house mockup.`,
-    `Heto ang official receipt ng listing: ${areaPhrase}, minimum bid ${price} pesos. ${psmPhrase}`,
-    `Tingnan natin ang reality-check math. ${mktPhrase} Kung financed ng twenty years after twenty percent down payment, nasa around ${monthly} pesos kada buwan ang estimate.`,
-    `${occLine} Tandaan, sold As-Is Where-Is ito, kaya isama sa budget ang unpaid real property tax, HOA dues, at transfer fees. ${deadlinePhrase}`,
-    `So ano ang hatol mo — BILI O PASS? I-comment sa baba kung kukunin mo ito sa ${price} pesos, at i-follow ang Prime Asset Realty PH para sa mas maraming real foreclosed case files!`,
+    `Sa ${funnel.totalScanned} foreclosed properties na ating sinuri, ${funnel.photoVerified} lamang ang may aktwal na larawan mula sa listing. Narito ang isang halimbawa para sa ${slot.angleTitle}.`,
+    `Bili o pass? Tingnan po natin itong ${listing.propertyType} sa ${listing.location.city}, ${listing.location.province} mula sa ${srcName}.`,
+    `Ito ang totoong larawan ng property na nakapost mismo sa ${srcName}.`,
+    `Narito ang opisyal na detalye ng listing. ${areaPhrase}, at ang minimum bid price ay ${price} pesos. ${psmPhrase}`,
+    `Pag-aralan natin ang simpleng kwenta. ${mktPhrase} Kung babayaran sa loob ng twenty years pagkatapos ng twenty percent down payment, nasa humigit-kumulang ${monthly} pesos bawat buwan ang estimated amortization.`,
+    `${occLine} Tandaan din po na sold as-is, where-is ito, kaya isama sa budget ang posibleng repair, unpaid real property tax, HOA dues, at transfer fees. ${deadlinePhrase}`,
+    `Sa inyong palagay, bili o pass po ba ito sa halagang ${price} pesos? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -247,17 +261,19 @@ async function generateScriptsInSingleCall(
     });
 
     const prompt = [
-      `Write ${selected.length} evergreen investigative Taglish Reel voiceover scripts for our series "BILI O PASS?" by Prime Asset Realty PH.`,
-      `Funnel stat: ${funnel.totalScanned} scanned listings -> ${funnel.photoVerified} photo-verified -> 1 spotlight per video.`,
-      `IMPORTANT: NEVER mention any day of the week (no Monday, Tuesday, etc., no "araw-araw", no "ngayong linggo") because these Reels are uploaded on random days!`,
-      `Each script must be 190 to 215 words (about 70-78 seconds spoken), punchy, honest, fast-paced:`,
-      `Beat 1: Hook + funnel ("Sa X na na-scan natin, Y lang ang may totoong photo... Bili o Pass?")`,
-      `Beat 2: Location + real listing photo reveal`,
-      `Beat 3: Receipt numbers (Min Bid, area, price/sqm)`,
-      `Beat 4: Reality-check math (discount vs est market value, 20-yr monthly amort)`,
-      `Beat 5: Honest catch / red flag (As-Is Where-Is, occupancy warning, unpaid taxes/HOA dues, deadline)`,
-      `Beat 6: Verdict CTA ("Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.")`,
-      `Rules: Plain spoken Taglish only inside each script (no markdown, no hashtags, no emojis, no broker name/license/phone/email).`,
+      `Write ${selected.length} calm, clear, respectful, evergreen Filipino real estate advisory voiceover scripts for our series "Bili o Pass?" by Prime Asset Realty PH.`,
+      `Tone: Calm, trustworthy, patient Philippine property advisor speaking clear, formal-conversational Tagalog and English (NO slang, NO "guys", NO "resibo", NO "bago tumalon", NO hype, NO aggressive exclamation marks).`,
+      `Funnel stat: ${funnel.totalScanned} listings reviewed -> ${funnel.photoVerified} with actual listing photos -> 1 featured property per video.`,
+      `IMPORTANT: NEVER mention any day of the week (no Monday, Tuesday, etc., no "araw-araw", no "ngayong linggo") because videos are uploaded on random days.`,
+      `Each script must be 175 to 200 words (about 68-78 seconds spoken calmly):`,
+      `ALWAYS start each script with: "Sa ${funnel.totalScanned} foreclosed properties na ating sinuri, ${funnel.photoVerified} lamang ang may aktwal na larawan..."`,
+      `Beat 1: Calm opening + funnel + location & source ("Bili o pass? Tingnan po natin...")`,
+      `Beat 2: Actual listing photo mention (from the official source)`,
+      `Beat 3: Clear official numbers (minimum bid, lot/floor area, price per sqm)`,
+      `Beat 4: Simple financial guide (estimated market value if given, 20-year monthly estimate)`,
+      `Beat 5: Careful buyer reminders (occupancy status, As-Is Where-Is, taxes/HOA dues/repairs, auction/deadline)`,
+      `ALWAYS end each script with: "Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."`,
+      `Rules: Plain spoken Tagalog and English only (no markdown, no hashtags, no emojis, no broker name/license/phone/email).`,
       `Return STRICT JSON array of ${selected.length} objects: [{"slotIndex": 0, "script": "..."}, ...].`,
       '',
       ...summaryLines,
@@ -267,7 +283,7 @@ async function generateScriptsInSingleCall(
       model: 'gemini-helium',
       input: prompt,
       system_instruction:
-        'You are a sharp Philippine real estate investigative Reel writer crafting evergreen, natural Taglish scripts for Prime Asset Realty PH. Never mention days of the week. Output valid JSON array only.',
+        'You are a calm, respectful, trustworthy Filipino real estate advisor writing clear educational Tagalog-English scripts for Prime Asset Realty PH. Zero slang, zero hype, no days of the week. Always begin with the funnel line and end with the exact Prime Asset Realty PH closing line. Output valid JSON array only.',
       store: false,
     });
 
@@ -332,15 +348,53 @@ export async function buildWeeklyReels(): Promise<ReelPlan[]> {
   const usedIds = new Set<string>();
   const selected: Array<{ slot: AngleSlot; listing: PropertyListing }> = [];
 
-  for (let i = 0; i < countToBuild; i += 1) {
-    const slot = ANGLE_SLOTS[i];
-    const candidates = eligible.filter((item) => !usedIds.has(item.id));
-    if (candidates.length === 0) break;
+  // First pass: assign specialized angle slots ONLY to listings that genuinely match.
+  for (const slot of ANGLE_SLOTS) {
+    if (selected.length >= countToBuild) break;
+    const candidates = eligible.filter(
+      (item) => !usedIds.has(item.id) && (!slot.matches || slot.matches(item)),
+    );
+    if (candidates.length === 0) continue;
     const ranked = [...candidates].sort((a, b) => slot.score(b) - slot.score(a));
     const chosen = ranked[0];
     usedIds.add(chosen.id);
     selected.push({ slot, listing: chosen });
   }
+
+  // Second pass: fill remaining spots up to countToBuild with honest generic titles.
+  let fallbackIdx = 0;
+  while (selected.length < countToBuild) {
+    const candidates = eligible.filter((item) => !usedIds.has(item.id));
+    if (candidates.length === 0) break;
+    const chosen = [...candidates].sort((a, b) => a.minimumBidPrice - b.minimumBidPrice)[0];
+    usedIds.add(chosen.id);
+    const title = FALLBACK_ANGLE_TITLES[fallbackIdx % FALLBACK_ANGLE_TITLES.length];
+    const honestAngle: ReelAngle =
+      chosen.occupancyStatus === 'Occupied'
+        ? 'red-flag-audit'
+        : chosen.location.region === 'Metro Manila'
+          ? 'metro-pick'
+          : chosen.occupancyStatus === 'Unoccupied'
+            ? 'ready-to-move'
+            : 'lowest-bid';
+    selected.push({
+      slot: {
+        slotIndex: selected.length,
+        caseLabel: `CASE #${String(selected.length + 1).padStart(2, '0')}`,
+        angle: honestAngle,
+        angleTitle: title,
+        score: () => 0,
+      },
+      listing: chosen,
+    });
+    fallbackIdx += 1;
+  }
+
+  // Normalize sequential slotIndex & caseLabel after matching.
+  selected.forEach((entry, idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    entry.slot = { ...entry.slot, slotIndex: idx, caseLabel: `CASE #${num}` };
+  });
 
   const aiScripts = await generateScriptsInSingleCall(selected, funnel);
 

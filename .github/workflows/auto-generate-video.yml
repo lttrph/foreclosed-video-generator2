@@ -84,28 +84,43 @@ jobs:
             console.log('Queued real-photo Reels:', count);
           "
 
-      - name: Install FFmpeg, zip & Remotion renderer
+      - name: Install FFmpeg, zip, Remotion & free local Whisper aligner
         if: steps.check_reels.outputs.has_reels == 'true'
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg zip
+          sudo apt-get update && sudo apt-get install -y ffmpeg zip python3-pip
           npm install --no-save --legacy-peer-deps remotion @remotion/cli @remotion/renderer @remotion/bundler googleapis
+          python3 -m pip install --break-system-packages --quiet faster-whisper
+
+      - name: Restore cached Whisper tiny aligner model
+        if: steps.check_reels.outputs.has_reels == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-tiny-aligner-v1
 
       - name: Synthesize procedural SFX + dark tension music bed (0 quota, copyright-free)
         if: steps.check_reels.outputs.has_reels == 'true'
         run: npm run generate-sfx
 
-      - name: Generate voiceover for all real-photo Reels in 1 pure Gemini TTS call
+      - name: Generate voiceover for all Reels in 1 pure Gemini TTS call (Achernar) + exact sync align
         if: steps.check_reels.outputs.has_reels == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TTS_TARGET: reels
+          GEMINI_TTS_REELS_MODE: single-call
           GEMINI_TTS_MODEL: gemini-3.8-flash-lite-tts
-          GEMINI_TTS_VOICE: Kore
-          GEMINI_TTS_DELAY_MS: '22000'
+          GEMINI_TTS_VOICE: Achernar
           GEMINI_TTS_ALLOW_EDGE_FALLBACK: 'false'
         run: |
           mkdir -p public/audio public/audio-cache
           npm run generate-reels-audio
+
+      - name: Save Whisper tiny aligner model cache
+        if: always() && steps.check_reels.outputs.has_reels == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-tiny-aligner-v1
 
       - name: Save Gemini voiceover cache
         if: always() && steps.check_reels.outputs.has_reels == 'true' && hashFiles('public/audio-cache/*.wav') != ''

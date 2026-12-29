@@ -37,10 +37,12 @@ const CACHE_DIR = path.resolve(ROOT, 'public', 'audio-cache');
 const FPS = 24;
 const PADDING_SECONDS = 0.55;
 const DEFAULT_GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
-const DEFAULT_GEMINI_VOICE = 'Kore';
+const DEFAULT_GEMINI_VOICE = 'Achernar';
 const DEFAULT_EDGE_VOICE = 'fil-PH-BlessicaNeural';
 const EDGE_TTS_RATE = '-4%';
 const DEFAULT_DELAY_MS = 6500; // Safe pacing (~9 RPM) for free-tier Gemini API keys
+const ALIGNER_SCRIPT_PATH = path.resolve(ROOT, 'scripts', 'align_reels_audio.py');
+const BOUNDARIES_PATH = path.join(DATA_DIR, 'reels_boundaries.json');
 
 // Dedicated v1beta client for Gemini TTS models (required on @google/genai 2.x/3.x).
 const audioAi = new GoogleGenAI({
@@ -110,7 +112,11 @@ async function synthesizeWithGeminiTts(
   const spokenText = opts?.preNormalized ? text : normalizeForTaglishTts(text);
   const style =
     opts?.style ??
-    'Warm, confident, trustworthy Philippine real estate host speaking natural conversational Taglish at a steady broadcast pace';
+    'Calm, trustworthy, and empathetic Filipino real estate advisor speaking clear Philippine Tagalog and English seamlessly. Natural neutral Filipino speaker accent, crisp pronunciation, patient steady pacing, warm respectful tone — no American slang, no hype, and no rushed delivery.';
+  const explicitLanguage = process.env.GEMINI_TTS_LANGUAGE?.trim();
+  const speakerConfig: { voice: string; language?: string } = explicitLanguage
+    ? { voice, language: explicitLanguage }
+    : { voice };
   const maxRetries = 2;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -131,12 +137,7 @@ async function synthesizeWithGeminiTts(
         ],
         response_format: { type: 'audio' },
         generation_config: {
-          speech_config: [
-            {
-              language: 'en-US',
-              voice,
-            },
-          ],
+          speech_config: [speakerConfig],
         },
         store: false,
       });
@@ -348,13 +349,16 @@ function computeOptimalBoundaries(
     const exp = Math.max(1.2, expectedDur[k]);
     if (segDur < 0.7) return NEG_INF;
     const ratio = segDur / exp;
-    const durPenalty = 2.8 * (ratio - 1) * (ratio - 1);
-    const driftPenalty =
-      0.8 * Math.pow((currTime - expectedEnd[k]) / Math.max(8, exp), 2);
+    const durPenalty = 14.0 * (ratio - 1) * (ratio - 1);
+    const driftRatio = (currTime - expectedEnd[k]) / Math.max(6, Math.min(24, exp * 0.28));
+    const driftPenalty = 8.5 * driftRatio * driftRatio;
     return -(durPenalty + driftPenalty);
   };
 
-  const pauseBonus = (s: SilenceInterval): number => Math.min(s.dur, 2.0) * 3.5;
+  const pauseBonus = (s: SilenceInterval): number => {
+    const clamped = Math.min(s.dur, 2.2);
+    return clamped >= 0.85 ? 1.8 + (clamped - 0.85) * 0.9 : clamped * 1.1;
+  };
 
   // First cut (k = 0)
   for (let j = 0; j < m; j += 1) {
@@ -620,8 +624,8 @@ export async function generateAllVoiceoverClips(options?: {
   // === SINGLE-CALL FULL-VIDEO MODE (DEFAULT: STRICTLY 1 Gemini API call per video) ===
   if (ttsMode === 'single-call' && geminiAvailable) {
     const activeItems = filteredPlan.filter((p) => p.text.trim().length > 0);
-    // Kore reads Taglish briskly (~165–175 wpm), so ~1,400–1,580 words lands at ~8.5–9.5 min
-    // including ~0.7s paragraph breaks — comfortably inside Gemini's ~10.9-min ceiling.
+    // Achernar reads clear Philippine English/Tagalog at a calm pace (~150–160 wpm),
+    // so ~1,400–1,580 words lands comfortably inside Gemini's ~10.9-min ceiling.
     const MAX_SINGLE_CALL_WORDS = 1580;
 
     let spokenSegments = activeItems.map((p) => normalizeForTaglishTts(p.text));
@@ -937,11 +941,68 @@ export async function generateAllVoiceoverClips(options?: {
   return manifest;
 }
 
+interface AlignedBoundary {
+  id: string;
+  start: number;
+  end: number;
+  confidence?: number;
+  endWord?: string;
+  startWord?: string;
+}
+
+async function runLocalExactAligner(
+  masterWavPath: string,
+  reels: ReelPlan[],
+  weights: number[],
+  totalDuration: number,
+): Promise<AlignedBoundary[] | null> {
+  try {
+    await fs.access(ALIGNER_SCRIPT_PATH);
+    console.log('[Reels TTS] Running free local faster-whisper word-timestamp aligner (0 API calls)...');
+    const { stdout, stderr } = await execFileAsync(
+      'python3',
+      [ALIGNER_SCRIPT_PATH, masterWavPath, WEEKLY_REELS_PATH, BOUNDARIES_PATH],
+      { timeout: 10 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 },
+    );
+    if (stdout.trim()) console.log(stdout.trim());
+    if (stderr.trim()) console.warn(stderr.trim());
+
+    const raw = await fs.readFile(BOUNDARIES_PATH, 'utf-8');
+    const parsed = JSON.parse(raw) as { ok?: boolean; boundaries?: AlignedBoundary[] };
+    if (!parsed.ok || !Array.isArray(parsed.boundaries) || parsed.boundaries.length !== reels.length) {
+      return null;
+    }
+
+    // Validate strictly increasing, non-overlapping, reasonable durations.
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < parsed.boundaries.length; i += 1) {
+      const b = parsed.boundaries[i];
+      if (!Number.isFinite(b.start) || !Number.isFinite(b.end) || b.end <= b.start) return null;
+      if (i > 0 && b.start < parsed.boundaries[i - 1].end - 0.05) return null;
+      const expected = totalDuration * (weights[i] / totalWeight);
+      const dur = b.end - b.start;
+      if (dur < expected * 0.35 || dur > expected * 1.95) {
+        console.warn(
+          `[Reels TTS] Aligner sanity check flagged ${b.id} (${dur.toFixed(1)}s vs exp ${expected.toFixed(1)}s); falling back to silence DP.`,
+        );
+        return null;
+      }
+    }
+    return parsed.boundaries;
+  } catch (err) {
+    console.warn(
+      `[Reels TTS] Local exact aligner unavailable (${(err as Error).message}); falling back to tightened silence DP.`,
+    );
+    return null;
+  }
+}
+
 /**
- * Synthesizes all 7 weekly Case-File Reels (Mon–Sun, ~200 words each) in
- * STRICTLY 1 SINGLE pure Gemini TTS call (gemini-3.8-flash-lite-tts, voice Kore),
- * then splits the master WAV cleanly on natural paragraph silences via DP into
- * 7 exact-synced Reel WAV files (`public/audio/reel-01-mon.wav` ... `reel-07-sun.wav`).
+ * Synthesizes all evergreen Case-File Reels (up to 7) in STRICTLY 1 SINGLE
+ * pure Gemini TTS call using Achernar (calm, trustworthy Filipino property
+ * advisor, neutral Filipino accent, zero slang), then slices the master WAV
+ * cleanly on exact word boundaries via local faster-whisper (with tightened
+ * silence-boundary DP fallback).
  */
 export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest> {
   await fs.mkdir(AUDIO_DIR, { recursive: true });
@@ -955,6 +1016,12 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
 
   const model = process.env.GEMINI_TTS_MODEL || DEFAULT_GEMINI_TTS_MODEL;
   const geminiVoice = process.env.GEMINI_TTS_VOICE || DEFAULT_GEMINI_VOICE;
+  const delayMs = Number.parseInt(
+    process.env.GEMINI_TTS_DELAY_MS || '18000',
+    10,
+  );
+  const reelsMode: 'single-call' | 'per-reel' =
+    process.env.GEMINI_TTS_REELS_MODE === 'per-reel' ? 'per-reel' : 'single-call';
 
   if (!process.env.GEMINI_API_KEY) {
     throw new Error(
@@ -962,36 +1029,121 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
     );
   }
 
+  const reelStyle =
+    'Calm, trustworthy, and empathetic Filipino real estate advisor speaking clear Philippine Tagalog and English seamlessly. Natural neutral Filipino speaker accent, crisp and clear pronunciation, patient steady pacing, warm respectful tone — no American slang, no hype, and no rushed delivery.';
+
+  const clips: Record<string, VoiceoverClipEntry> = {};
+  let apiCallsUsed = 0;
+  let cacheHitCount = 0;
+  let geminiCount = 0;
+
+  if (reelsMode === 'per-reel') {
+    console.log(
+      `[Reels TTS] Per-Reel mode: ${reels.length} Reels via pure Gemini (${model}, voice=${geminiVoice}).`,
+    );
+
+    let lastCallAt = 0;
+    let totalDuration = 0;
+
+    for (let i = 0; i < reels.length; i += 1) {
+      const reel = reels[i];
+      const spokenText = normalizeForTaglishTts(reel.narrationScript);
+      const cacheHash = hashClipKey(`reel-achernar-v3::${model}`, geminiVoice, spokenText);
+      const reelCachePath = path.join(CACHE_DIR, `gm-reel-${cacheHash}.wav`);
+      const outPath = path.resolve(AUDIO_DIR, `${reel.id}.wav`);
+
+      let usedCache = false;
+      try {
+        await fs.access(reelCachePath);
+        await fs.copyFile(reelCachePath, outPath);
+        cacheHitCount += 1;
+        usedCache = true;
+      } catch {
+        const elapsed = Date.now() - lastCallAt;
+        if (lastCallAt > 0 && elapsed < delayMs) {
+          await sleep(delayMs - elapsed);
+        }
+        await synthesizeWithGeminiTts(spokenText, reelCachePath, model, geminiVoice, {
+          style: reelStyle,
+          preNormalized: true,
+        });
+        await fs.copyFile(reelCachePath, outPath);
+        lastCallAt = Date.now();
+        apiCallsUsed += 1;
+        geminiCount += 1;
+      }
+
+      const seconds = await measureAudioDurationSeconds(outPath);
+      const durationInFrames = Math.max(120, Math.ceil((seconds + 0.85) * FPS));
+      const relPath = `audio/${reel.id}.wav`;
+      totalDuration += seconds;
+
+      reel.audioPath = relPath;
+      reel.audioDurationSeconds = Number(seconds.toFixed(2));
+      reel.durationInFrames = durationInFrames;
+
+      clips[reel.id] = {
+        key: reel.id,
+        kind: 'property',
+        audioPath: relPath,
+        durationSeconds: Number(seconds.toFixed(2)),
+        durationInFrames,
+        engine: usedCache ? 'cache' : 'gemini-tts',
+        text: reel.narrationScript,
+      };
+    }
+
+    const manifest: VoiceoverManifest = {
+      generatedAt: new Date().toISOString(),
+      fps: FPS,
+      voice: geminiVoice,
+      model,
+      geminiCount,
+      edgeFallbackCount: 0,
+      cacheHitCount,
+      totalPlannedClips: reels.length,
+      complete: true,
+      mode: 'per-clip',
+      apiCallsUsed,
+      clips,
+    };
+
+    await fs.writeFile(WEEKLY_REELS_PATH, JSON.stringify(reels, null, 2), 'utf-8');
+    await fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf-8');
+
+    console.log(
+      `[Reels TTS] Done! ${reels.length} Reels ready (${apiCallsUsed} API call(s), ${cacheHitCount} cache hit(s), ${(totalDuration / 60).toFixed(2)} min total).`,
+    );
+    return manifest;
+  }
+
+  // DEFAULT: Strictly 1 SINGLE pure Gemini TTS call for all Reels + exact-word alignment.
   const spokenSegments = reels.map((r) => normalizeForTaglishTts(r.narrationScript));
   const weights = spokenSegments.map((s) => estimateSpokenWeight(s));
   const totalWords = spokenSegments.reduce(
     (sum, s) => sum + s.split(/\s+/).filter(Boolean).length,
     0,
   );
-  const estMinutes = totalWords / 168 + ((reels.length - 1) * 0.9) / 60;
+  const estMinutes = totalWords / 154 + ((reels.length - 1) * 1.8) / 60;
 
   console.log(
-    `[Reels TTS] 7 weekly Reels, ${totalWords} spoken words (~${estMinutes.toFixed(1)} min incl. pauses) -> 1 single pure Gemini call (${model}, voice=${geminiVoice}).`,
+    `[Reels TTS] 1-call mode: ${reels.length} Reels, ${totalWords} spoken words (~${estMinutes.toFixed(1)} min incl. pauses) -> 1 pure Gemini call (${model}, voice=${geminiVoice}).`,
   );
 
   const combinedText = spokenSegments.join('\n\n\n');
-  const cacheHash = hashClipKey(`reels-v1::${model}`, geminiVoice, combinedText);
+  const cacheHash = hashClipKey(`reels-achernar-v3::${model}`, geminiVoice, combinedText);
   const masterCachePath = path.join(CACHE_DIR, `gm-reels-${cacheHash}.wav`);
   const masterOutputPath = path.resolve(AUDIO_DIR, 'weekly-reels-master.wav');
 
   let usedCache = false;
-  let apiCallsUsed = 0;
-
   try {
     await fs.access(masterCachePath);
     await fs.copyFile(masterCachePath, masterOutputPath);
     usedCache = true;
-    console.log(`[Reels TTS] Reusing cached master WAV (${masterCachePath}) — 0 API calls used.`);
+    console.log(`[Reels TTS] Reusing cached Achernar master WAV (${masterCachePath}) — 0 API calls used.`);
   } catch {
-    const reelStyle =
-      'Confident, sharp Philippine investigative real estate documentary host speaking punchy natural Taglish with crisp emphasis on prices, risks, and verdict questions. Pause silently for about 1.0 second at every blank-line paragraph break.';
     await synthesizeWithGeminiTts(combinedText, masterCachePath, model, geminiVoice, {
-      style: reelStyle,
+      style: `${reelStyle} Keep pauses between sentences brief and natural (under 0.45 seconds), and pause completely silently for a full 2.0 seconds at every blank-line paragraph break between separate Case Files.`,
       preNormalized: true,
     });
     await fs.copyFile(masterCachePath, masterOutputPath);
@@ -1000,23 +1152,41 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
 
   const totalDuration = await measureAudioDurationSeconds(masterOutputPath);
   console.log(
-    `[Reels TTS] Master audio ready: ${(totalDuration / 60).toFixed(2)} min (${totalDuration.toFixed(1)}s). Splitting into ${reels.length} daily Reels...`,
+    `[Reels TTS] Master audio ready: ${(totalDuration / 60).toFixed(2)} min (${totalDuration.toFixed(1)}s). Finding exact boundaries for ${reels.length} Reels...`,
   );
 
-  const silences = await detectSilences(masterOutputPath, totalDuration);
-  const boundaries = computeOptimalBoundaries(silences, weights, totalDuration);
-  console.log(
-    `[Reels TTS] Detected ${silences.length} silence gaps; aligned ${boundaries.length} Reel boundaries.`,
-  );
+  // Prefer free local faster-whisper word-timestamp alignment; fall back cleanly to tightened DP silence splitting.
+  const aligned = await runLocalExactAligner(masterOutputPath, reels, weights, totalDuration);
+  let cutRanges: Array<{ start: number; end: number; method: string }>;
 
-  const clips: Record<string, VoiceoverClipEntry> = {};
+  if (aligned) {
+    cutRanges = aligned.map((b) => ({
+      start: b.start,
+      end: b.end,
+      method: `whisper(conf=${(b.confidence ?? 0).toFixed(2)})`,
+    }));
+  } else {
+    const silences = await detectSilences(masterOutputPath, totalDuration);
+    const boundaries = computeOptimalBoundaries(silences, weights, totalDuration);
+    console.log(
+      `[Reels TTS] Detected ${silences.length} silence gaps; aligned ${boundaries.length} Reel boundaries via DP fallback.`,
+    );
+    cutRanges = reels.map((_, i) => {
+      const rawStart = i === 0 ? 0 : boundaries[i - 1].end;
+      const rawEnd = i === reels.length - 1 ? totalDuration : boundaries[i].start;
+      return {
+        start: Math.max(0, rawStart - 0.06),
+        end: Math.min(totalDuration, Math.max(rawStart + 1.0, rawEnd + 0.06)),
+        method: 'silence-dp',
+      };
+    });
+  }
+
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
 
   for (let i = 0; i < reels.length; i += 1) {
     const reel = reels[i];
-    const rawStart = i === 0 ? 0 : boundaries[i - 1].end;
-    const rawEnd = i === reels.length - 1 ? totalDuration : boundaries[i].start;
-    const start = Math.max(0, rawStart - 0.08);
-    const end = Math.min(totalDuration, Math.max(start + 1.0, rawEnd + 0.08));
+    const { start, end, method } = cutRanges[i];
 
     const outPath = path.resolve(AUDIO_DIR, `${reel.id}.wav`);
     await execFileAsync('ffmpeg', [
@@ -1037,6 +1207,11 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
     ]);
 
     const seconds = await measureAudioDurationSeconds(outPath);
+    const expectedSec = totalDuration * (weights[i] / totalWeight);
+    console.log(
+      `[Reels TTS] Sliced ${reel.id} [${method}]: ${start.toFixed(2)}s -> ${end.toFixed(2)}s (${seconds.toFixed(1)}s vs exp ${expectedSec.toFixed(1)}s)`,
+    );
+
     const durationInFrames = Math.max(120, Math.ceil((seconds + 0.85) * FPS));
     const relPath = `audio/${reel.id}.wav`;
 
@@ -1074,7 +1249,7 @@ export async function generateWeeklyReelsVoiceover(): Promise<VoiceoverManifest>
   await fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf-8');
 
   console.log(
-    `[Reels TTS] Done! ${reels.length} synced daily Reels ready (${apiCallsUsed} Gemini API call used, ${(totalDuration / 60).toFixed(2)} min total).`,
+    `[Reels TTS] Done! ${reels.length} synced Reels ready (${apiCallsUsed} Gemini API call used, voice=${geminiVoice}, ${(totalDuration / 60).toFixed(2)} min total).`,
   );
   return manifest;
 }

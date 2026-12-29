@@ -12,7 +12,7 @@ const RECEIPT_OUTPUT_DIR = path.resolve(process.cwd(), 'public', 'receipts');
 const SATELLITE_OUTPUT_DIR = path.resolve(process.cwd(), 'public', 'satellite');
 
 const MIN_REAL_PHOTO_BYTES = 8 * 1024;
-const MAX_GALLERY_IMAGES = 4;
+const MAX_GALLERY_IMAGES = 3;
 const MAX_DETAIL_VISITS_PER_BANK = 10;
 
 const geocodeCache = new Map<string, { lat: number; lon: number } | null>();
@@ -90,15 +90,154 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function looksLikeBadImageUrl(rawUrl: string): boolean {
-  const lower = rawUrl.toLowerCase();
-  return (
-    lower.startsWith('data:') ||
-    /(logo|icon|favicon|sprite|placeholder|no[-_]?image|default[-_]?thumb|avatar|banner[-_]?ad|loading|spinner|blank\.gif|spacer|badge|watermark|1x1)/.test(
-      lower,
-    ) ||
-    /\.svg(\?|$)/i.test(lower)
+function titleCasePh(raw: string): string {
+  const minor = new Set(['of', 'de', 'del', 'dela', 'de la', 'la', 'san', 'sta', 'sa', 'ng']);
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .map((word, idx) => {
+      if (!word) return '';
+      if (/^(NCR|BGC|CBD|HOA|PH|II|III|IV)$/i.test(word)) return word.toUpperCase();
+      if (/^[A-Z0-9]+-[A-Z0-9]+$/i.test(word)) return word;
+      const lower = word.toLowerCase();
+      if (idx > 0 && minor.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
+function parseListingMetadata(card: RawBankCard): {
+  propertyCode: string;
+  propertyType: string;
+  cleanAddress: string;
+  city: string;
+  province: string;
+  occupancyStatus: OccupancyStatus;
+  biddingDeadline: string | null;
+} {
+  const rawTitle = (card.address || '').replace(/\s+/g, ' ').trim();
+
+  // Extract official Pag-IBIG / bank code inside parentheses if present (e.g. (815202610290045))
+  const codeMatch = rawTitle.match(/\((\d{8,})\)/);
+  const propertyCode = codeMatch ? codeMatch[1] : card.code;
+
+  // Occupancy from explicit statusText OR trailing "(Occupied)" / "(Unoccupied)" in title
+  const occCombined = `${card.statusText ?? ''} ${rawTitle}`;
+  const occupancyStatus = parseOccupancy(occCombined);
+
+  // Extract bidding / auction deadline suffix before stripping it from the address
+  const deadlineMatch = rawTitle.match(
+    /(?:[-–—]\s*)?(?:(?:1st|2nd|3rd|4th)\s+)?(?:Public\s+Auction|Negotiated\s+Sale|Sealed\s+Bidding|Bidding)\s+(?:on|scheduled\s+on|from)?\s*([^(\n]+?)(?:\s*\((?:Occupied|Unoccupied|[^)]*)\))?\s*$/i,
   );
+  const biddingDeadline = card.deadlineText?.trim() || (deadlineMatch ? deadlineMatch[1].replace(/[-–—,\s]+$/, '').trim() : null);
+
+  // Strip leading "Pag-IBIG Acquired Asset (8152...)" and trailing auction/occupancy tags
+  let cleanAddress = rawTitle
+    .replace(/^(?:Pag-?IBIG\s+Acquired\s+Asset|Foreclosed\s+Property)\s*(?:\([^)]*\))?\s*[-–—:]?\s*/i, '')
+    .replace(/\s*[-–—]?\s*(?:(?:1st|2nd|3rd|4th)\s+)?(?:Public\s+Auction|Negotiated\s+Sale|Sealed\s+Bidding|Bidding)\s+(?:on|scheduled\s+on|from)?\s*.*$/i, '')
+    .replace(/\s*\((?:Occupied|Unoccupied)[^)]*\)\s*$/i, '')
+    .replace(/[,\s-–—]+$/, '')
+    .trim();
+
+  if (!cleanAddress) cleanAddress = rawTitle;
+
+  // Strip trailing 4-digit postal codes, district tags, and NCR/PH markers before picking city/province
+  const rawParts = cleanAddress.split(',').map((s) => s.trim()).filter(Boolean);
+  let isNcr = false;
+  const locParts: string[] = [];
+  for (const part of rawParts) {
+    if (/^\d{4}$/.test(part)) continue;
+    if (/^(philippines|ph)$/i.test(part)) continue;
+    if (/^(ncr|national capital region|metro manila)$/i.test(part)) {
+      isNcr = true;
+      continue;
+    }
+    if (/^(?:first|second|third|fourth|fifth|sixth|\d+(?:st|nd|rd|th)?)\s+district$/i.test(part)) continue;
+    if (/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}\b/i.test(part)) continue;
+    if (/^\d{4}\s*[-–—]/.test(part)) continue;
+    locParts.push(part);
+  }
+
+  let province = card.province ? titleCasePh(card.province) : '';
+  let city = card.city ? titleCasePh(card.city) : '';
+
+  if (!province || !city) {
+    if (isNcr) {
+      province = province || 'Metro Manila';
+      const last = (locParts[locParts.length - 1] || 'Manila')
+        .replace(/^city\s+of\s+/i, '')
+        .replace(/\btondo\s+i\/ii\b/i, 'Tondo')
+        .trim();
+      city = city || titleCasePh(last);
+    } else if (locParts.length >= 2) {
+      const last = locParts[locParts.length - 1].replace(/^province\s+of\s+/i, '').trim();
+      let secondLast = locParts[locParts.length - 2].replace(/^city\s+of\s+/i, '').trim();
+      // If secondLast looks like a subdivision/brgy/block, step back only if needed
+      if (/^(brgy\.?|barangay)\b/i.test(secondLast) && locParts.length >= 3) {
+        secondLast = locParts[locParts.length - 2].replace(/^(brgy\.?|barangay)\s+/i, '').trim();
+      }
+      province = province || titleCasePh(last);
+      city = city || titleCasePh(secondLast);
+    } else if (locParts.length === 1) {
+      const only = locParts[0].replace(/^city\s+of\s+/i, '').trim();
+      province = province || titleCasePh(only);
+      city = city || titleCasePh(only);
+    } else {
+      province = province || 'Metro Manila';
+      city = city || province;
+    }
+  }
+
+  // Detect accurate property type from full listing title + card.propertyType
+  const typeText = `${card.propertyType ?? ''} ${rawTitle}`;
+  let propertyType = card.propertyType || 'House & Lot';
+  if (/\b(condo|condominium|urban\s+deca\s+homes\s+manila|unit\s+[a-z0-9]+-[a-z0-9]+|\d+(?:st|nd|rd|th)\s+flr\.?|floor\s+\d+|tower\s+\d+)\b/i.test(typeText)) {
+    propertyType = 'Condominium';
+  } else if (/\btownhouse\b/i.test(typeText)) {
+    propertyType = 'Townhouse';
+  } else if (/\brow\s*house\b/i.test(typeText)) {
+    propertyType = 'Rowhouse';
+  } else if (/\b(lot\s+only|vacant\s+lot|residential\s+lot|agricultural\s+lot|commercial\s+lot)\b/i.test(typeText)) {
+    propertyType = 'Residential Lot';
+  } else if (/\bbungalow\b/i.test(typeText)) {
+    propertyType = 'Bungalow';
+  } else if (/\bduplex\b/i.test(typeText)) {
+    propertyType = 'Duplex';
+  } else if (/\bsingle\s*detached\b/i.test(typeText)) {
+    propertyType = 'Single Detached';
+  }
+
+  return {
+    propertyCode,
+    propertyType,
+    cleanAddress,
+    city,
+    province,
+    occupancyStatus,
+    biddingDeadline,
+  };
+}
+
+function looksLikeBadImageUrl(rawUrl: string, altText = ''): boolean {
+  const lower = `${rawUrl} ${altText}`.toLowerCase();
+  if (rawUrl.toLowerCase().startsWith('data:')) return true;
+  if (/\.svg(\?|$)/i.test(rawUrl)) return true;
+  if (
+    /(logo|icon|favicon|sprite|placeholder|no[-_]?image|default[-_]?thumb|avatar|gravatar|author|sidebar|widget|banner[-_]?ad|loading|spinner|blank\.gif|spacer|badge|1x1|pixel|paalala|checklist|ebook|jay[-_ ]?castillo|due[-_ ]?diligence|disclaimer|warning|announcement|book[-_ ]?cover|newsletter|subscribe|sharedaddy|facebook|linkedin|whatsapp|reddit|twitter|pinterest|telegram|viber|promo[-_ ]?banner|ad[-_ ]?banner)/.test(
+      lower,
+    )
+  ) {
+    return true;
+  }
+  // Reject tiny WordPress cropped thumbnails (e.g. -150x150.jpg, -200x120.png)
+  const dimMatch = rawUrl.match(/-(\d{2,4})x(\d{2,4})\.(?:jpg|jpeg|png|webp)(?:\?|$)/i);
+  if (dimMatch) {
+    const w = Number.parseInt(dimMatch[1], 10);
+    const h = Number.parseInt(dimMatch[2], 10);
+    if (w < 300 || h < 200) return true;
+  }
+  return false;
 }
 
 function resolveAbsoluteUrl(rawUrl: string | undefined, baseUrl: string): string {
@@ -190,39 +329,99 @@ async function downloadPropertyGallery(
 
 async function extractDetailGalleryUrls(page: Page): Promise<string[]> {
   try {
-    return await page.$$eval('img, meta[property="og:image"]', (nodes) => {
+    return await page.evaluate(() => {
       const urls: string[] = [];
-      for (const el of nodes) {
-        if (el.tagName.toLowerCase() === 'meta') {
-          const content = el.getAttribute('content') || '';
-          if (content && /^https?:\/\//i.test(content)) urls.push(content);
+      const seen = new Set<string>();
+      const badTextRe =
+        /(paalala|checklist|ebook|book\s+cover|jay\s+castillo|due\s+diligence|disclaimer|warning|announcement|subscribe|newsletter|follow\s+us|about\s+the\s+author|logo|icon|avatar|gravatar|share|facebook|linkedin|whatsapp|reddit|twitter|promo)/i;
+
+      // Prefer scoping strictly to the main post/article content to skip sidebars & footers.
+      const container =
+        document.querySelector('.entry-content') ||
+        document.querySelector('.post-content') ||
+        document.querySelector('main article') ||
+        document.querySelector('article') ||
+        document.body;
+
+      // Walk nodes in document order and stop collecting after promo/disclaimer headings.
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
+      let node = walker.nextNode() as Element | null;
+      while (node) {
+        const tag = node.tagName.toLowerCase();
+        if (/^(aside|footer|nav|header)$/.test(tag)) {
+          node = walker.nextSibling() as Element | null;
           continue;
         }
-        const img = el as HTMLImageElement;
-        const rect = img.getBoundingClientRect();
-        const w = img.naturalWidth || rect.width || 0;
-        const h = img.naturalHeight || rect.height || 0;
-        if (w < 240 && h < 170) continue;
-        if (w > 0 && h > 0 && w / h > 4.2) continue;
-        const srcset = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
-        const firstSrcSet = srcset ? srcset.split(',')[0]?.trim().split(/\s+/)[0] : '';
-        const src =
-          img.currentSrc ||
-          img.getAttribute('data-src') ||
-          img.getAttribute('data-lazy-src') ||
-          img.getAttribute('data-original') ||
-          firstSrcSet ||
-          img.src ||
-          '';
-        if (src) {
-          try {
-            urls.push(new URL(src, window.location.href).toString());
-          } catch {
-            // ignore
+        const cls = (node.className && typeof node.className === 'string' ? node.className : '').toLowerCase();
+        if (/(sharedaddy|share|related|author-box|widget|sidebar|comments|newsletter|jp-relatedposts|disclaimer|promo|paalala)/.test(cls)) {
+          node = walker.nextSibling() as Element | null;
+          continue;
+        }
+        if (/^h[1-4]$/.test(tag)) {
+          const hText = (node.textContent || '').trim();
+          if (/(due\s+diligence\s+checklist|paalala\s+sa\s+publiko|free\s+ebook|disclaimer|about\s+the\s+author|leave\s+a\s+reply|related\s+posts)/i.test(hText)) {
+            break;
           }
         }
+        if (tag === 'img') {
+          const img = node as HTMLImageElement;
+          const rect = img.getBoundingClientRect();
+          const w = img.naturalWidth || rect.width || 0;
+          const h = img.naturalHeight || rect.height || 0;
+          if (w > 0 && h > 0) {
+            if (w < 300 || h < 200) {
+              node = walker.nextNode() as Element | null;
+              continue;
+            }
+            const ratio = w / h;
+            // Reject skinny banners and tall portrait book covers/infographics
+            if (ratio > 2.6 || ratio < 0.6) {
+              node = walker.nextNode() as Element | null;
+              continue;
+            }
+          }
+          const figCaption = img.closest('figure')?.querySelector('figcaption')?.textContent || '';
+          const altMeta = `${img.alt || ''} ${img.title || ''} ${figCaption}`;
+          if (badTextRe.test(altMeta)) {
+            node = walker.nextNode() as Element | null;
+            continue;
+          }
+
+          const srcset = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
+          const firstSrcSet = srcset ? srcset.split(',')[0]?.trim().split(/\s+/)[0] : '';
+          const src =
+            img.getAttribute('data-src') ||
+            img.getAttribute('data-lazy-src') ||
+            img.getAttribute('data-original') ||
+            img.currentSrc ||
+            firstSrcSet ||
+            img.src ||
+            '';
+          if (src) {
+            try {
+              const abs = new URL(src, window.location.href).toString();
+              if (!seen.has(abs) && !badTextRe.test(abs)) {
+                seen.add(abs);
+                urls.push(abs);
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }
+        if (urls.length >= 10) break;
+        node = walker.nextNode() as Element | null;
       }
-      return urls.slice(0, 14);
+
+      // Only fall back to og:image if no clean in-article photos were found.
+      if (urls.length === 0) {
+        const og = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+        if (og && /^https?:\/\//i.test(og) && !badTextRe.test(og)) {
+          urls.push(og);
+        }
+      }
+
+      return urls.slice(0, 8);
     });
   } catch {
     return [];
@@ -850,15 +1049,10 @@ async function runAdapter(
       const minimumBidPrice = parseNumber(card.priceText);
       if (!minimumBidPrice || minimumBidPrice < 100000) continue;
 
-      const id = hashId(adapter.source, `${card.code}:${card.sourceUrl}`);
-      const parts = card.address.split(',').map((s) => s.trim()).filter(Boolean);
-      const province =
-        card.province || (parts.length >= 1 ? parts[parts.length - 1] : 'Metro Manila');
-      const city =
-        card.city || (parts.length >= 2 ? parts[parts.length - 2] : province);
+      const meta = parseListingMetadata(card);
+      const id = hashId(adapter.source, `${meta.propertyCode}:${card.sourceUrl}`);
 
       const candidateImages: string[] = [];
-      if (card.imageUrl) candidateImages.push(card.imageUrl);
 
       let receiptImagePath = '';
       const hasDistinctDetailUrl =
@@ -877,12 +1071,20 @@ async function runAdapter(
           await sleep(1000);
           const detailImgs = await extractDetailGalleryUrls(detailPage);
           candidateImages.push(...detailImgs);
-          receiptImagePath = await captureSourceReceipt(detailPage, id);
+          // Skip raw webpage screenshot on WordPress/blog aggregators (shows share icons & cropped headers).
+          if (adapter.source !== 'ForeclosurePH') {
+            receiptImagePath = await captureSourceReceipt(detailPage, id);
+          }
         } catch {
           // Non-fatal: continue with thumbnail if detail page blocks/times out.
         } finally {
           await detailPage.close().catch(() => {});
         }
+      }
+
+      // Add listing card thumbnail after clean in-article photos so promo banners don't lead the gallery.
+      if (card.imageUrl && !looksLikeBadImageUrl(card.imageUrl)) {
+        candidateImages.push(card.imageUrl);
       }
 
       const galleryImages = await downloadPropertyGallery(
@@ -895,7 +1097,7 @@ async function runAdapter(
       let satelliteImagePath: string | undefined;
       let satelliteCoords: PropertyListing['satelliteCoords'];
       if (galleryImages.length > 0 && normalized.length < 12) {
-        const sat = await fetchEsriSatelliteTile(city, province, id);
+        const sat = await fetchEsriSatelliteTile(meta.city, meta.province, id);
         if (sat) {
           satelliteImagePath = sat.path;
           satelliteCoords = { lat: sat.lat, lon: sat.lon, approx: sat.approx };
@@ -905,19 +1107,19 @@ async function runAdapter(
       normalized.push({
         id,
         source: adapter.source,
-        propertyCode: card.code,
-        propertyType: card.propertyType,
+        propertyCode: meta.propertyCode,
+        propertyType: meta.propertyType,
         location: {
-          city,
-          province,
-          region: inferRegion(card.address),
-          fullAddress: card.address,
+          city: meta.city,
+          province: meta.province,
+          region: inferRegion(`${meta.city} ${meta.province} ${meta.cleanAddress}`),
+          fullAddress: meta.cleanAddress,
         },
         lotAreaSqm: parseNumber(card.lotAreaText),
         floorAreaSqm: parseNumber(card.floorAreaText),
         minimumBidPrice,
-        occupancyStatus: parseOccupancy(card.statusText),
-        biddingDeadline: card.deadlineText || null,
+        occupancyStatus: meta.occupancyStatus,
+        biddingDeadline: meta.biddingDeadline,
         imageUrl: primaryImage,
         galleryImages,
         receiptImagePath: receiptImagePath || undefined,

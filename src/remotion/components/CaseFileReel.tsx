@@ -230,7 +230,7 @@ const TiltedPhFunnelMap: React.FC<{
             ? 'SCANNING ALL DEALS'
             : progress < 0.78
               ? 'FILTERING REAL PHOTOS'
-              : 'TODAY’S CASE FILE'}
+              : 'FEATURED CASE FILE'}
         </div>
         <div
           style={{
@@ -293,7 +293,6 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
   }
   const hasRealPhoto = verifiedPhotos.length > 0;
   const hasSatellite = Boolean(listing.satelliteImagePath);
-  const hasReceipt = Boolean(listing.receiptImagePath);
 
   const discount = getDiscountPercent(listing);
   const ppsqm = getPricePerSqm(listing);
@@ -528,7 +527,7 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
               backgroundColor: '#111318',
             }}
           >
-            {hasRealPhoto && activePhoto && sceneProgress > 0.25 ? (
+            {hasRealPhoto && activePhoto ? (
               <>
                 <Img
                   src={toMediaSrc(activePhoto)}
@@ -536,7 +535,7 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
-                    transform: `scale(${interpolate(sceneProgress, [0.25, 1], [1.02, 1.1]).toFixed(3)})`,
+                    transform: `scale(${interpolate(sceneProgress, [0, 1], [1.02, 1.1]).toFixed(3)})`,
                   }}
                 />
                 <div
@@ -662,140 +661,147 @@ export const CaseFileReel: React.FC<CaseFileReelProps> = ({
             style={{
               flex: 1,
               position: 'relative',
-              backgroundColor: hasReceipt ? '#F4F1EA' : CASE_THEME.bgPanel,
+              backgroundColor: CASE_THEME.bgPanel,
               borderRadius: 14,
               overflow: 'hidden',
               border: `1.5px solid ${CASE_THEME.border}`,
-              padding: hasReceipt ? 0 : 28,
+              padding: 28,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              gap: 18,
             }}
           >
-            {hasReceipt && listing.receiptImagePath ? (
-              <>
-                <Img
-                  src={toMediaSrc(listing.receiptImagePath)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    filter: 'contrast(1.04)',
-                  }}
-                />
-                {/* Animated crimson highlight sweep */}
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
+              >
                 <div
                   style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: '44%',
-                    height: 54,
-                    width: `${interpolate(sceneProgress, [0.1, 0.55], [0, 100], {
-                      extrapolateLeft: 'clamp',
-                      extrapolateRight: 'clamp',
-                    })}%`,
-                    backgroundColor: 'rgba(239,68,68,0.28)',
-                    borderTop: `2px solid ${CASE_THEME.crimson}`,
-                    borderBottom: `2px solid ${CASE_THEME.crimson}`,
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <div>
-                  <div
-                    style={{
-                      fontSize: 14,
-                      letterSpacing: '0.18em',
-                      color: CASE_THEME.gold,
-                      textTransform: 'uppercase',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {srcMeta.label} · Public Foreclosure Record
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 12,
-                      fontSize: 28,
-                      fontWeight: 700,
-                      lineHeight: 1.25,
-                    }}
-                  >
-                    {listing.location.fullAddress}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    position: 'relative',
-                    backgroundColor: 'rgba(239,68,68,0.14)',
-                    borderLeft: `5px solid ${CASE_THEME.crimson}`,
-                    padding: '20px 22px',
-                    borderRadius: 6,
+                    fontSize: 14,
+                    letterSpacing: '0.16em',
+                    color: CASE_THEME.gold,
+                    textTransform: 'uppercase',
+                    fontWeight: 700,
                   }}
                 >
-                  <div style={{ fontSize: 14, color: CASE_THEME.inkMuted, letterSpacing: '0.14em' }}>
-                    MINIMUM BID PRICE
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 54,
-                      fontWeight: 900,
-                      fontFamily: BROADCAST_THEME.mono,
-                      color: CASE_THEME.gold,
-                      marginTop: 4,
-                    }}
-                  >
-                    {formatPhp(listing.minimumBidPrice)}
-                  </div>
+                  {srcMeta.label} · Public Foreclosure Record
                 </div>
-
+              </div>
+              {listing.propertyCode && /^\d{6,}$/.test(listing.propertyCode) ? (
                 <div
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: 18,
-                    fontSize: 20,
+                    marginTop: 6,
+                    fontSize: 13,
+                    fontFamily: BROADCAST_THEME.mono,
+                    color: CASE_THEME.inkMuted,
+                    letterSpacing: '0.06em',
                   }}
                 >
-                  <div style={{ borderTop: `1px solid ${CASE_THEME.border}`, paddingTop: 12 }}>
-                    <div style={{ fontSize: 13, color: CASE_THEME.inkMuted }}>LOT / FLOOR AREA</div>
-                    <div style={{ fontWeight: 700, marginTop: 4, fontFamily: BROADCAST_THEME.mono }}>
-                      {listing.lotAreaSqm ? `${listing.lotAreaSqm} sqm lot` : '—'}
-                      {listing.floorAreaSqm ? ` · ${listing.floorAreaSqm} sqm flr` : ''}
-                    </div>
-                  </div>
-                  <div style={{ borderTop: `1px solid ${CASE_THEME.border}`, paddingTop: 12 }}>
-                    <div style={{ fontSize: 13, color: CASE_THEME.inkMuted }}>DEADLINE</div>
-                    <div style={{ fontWeight: 700, marginTop: 4, fontFamily: BROADCAST_THEME.mono }}>
-                      {listing.biddingDeadline ?? 'Verify Cutoff'}
-                    </div>
-                  </div>
+                  REF #{listing.propertyCode}
                 </div>
-              </>
-            )}
+              ) : null}
+              <div
+                style={{
+                  marginTop: 14,
+                  fontSize: 25,
+                  fontWeight: 700,
+                  lineHeight: 1.3,
+                  color: CASE_THEME.ink,
+                }}
+              >
+                {listing.location.fullAddress}
+              </div>
+            </div>
 
-            {/* Heavy Slammed Rubber Stamp (positioned cleanly above price/details so zero overlap) */}
+            {/* Dedicated non-overlapping stamp row between address and price box */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 6 }}>
+              <div
+                style={{
+                  transform: `rotate(-5deg) scale(${interpolate(stampSpring, [0, 1], [1.9, 1]).toFixed(3)})`,
+                  opacity: interpolate(stampSpring, [0, 0.25, 1], [0, 1, 1]),
+                  border: `4px solid ${stampHex}`,
+                  color: stampHex,
+                  backgroundColor: 'rgba(10,11,14,0.92)',
+                  padding: '8px 18px',
+                  borderRadius: 6,
+                  fontSize: 22,
+                  fontWeight: 900,
+                  letterSpacing: '0.1em',
+                  boxShadow: '0 10px 28px rgba(0,0,0,0.55)',
+                }}
+              >
+                {reel.stampLabel}
+              </div>
+            </div>
+
             <div
               style={{
-                position: 'absolute',
-                top: hasReceipt ? 28 : 138,
-                right: 26,
-                transform: `rotate(-7deg) scale(${interpolate(stampSpring, [0, 1], [2.2, 1]).toFixed(3)})`,
-                opacity: interpolate(stampSpring, [0, 0.25, 1], [0, 1, 1]),
-                border: `4px solid ${stampHex}`,
-                color: stampHex,
-                backgroundColor: 'rgba(10,11,14,0.92)',
-                padding: '9px 18px',
-                borderRadius: 6,
-                fontSize: 24,
-                fontWeight: 900,
-                letterSpacing: '0.1em',
-                boxShadow: '0 12px 34px rgba(0,0,0,0.65)',
+                position: 'relative',
+                backgroundColor: 'rgba(239,68,68,0.14)',
+                borderLeft: `5px solid ${CASE_THEME.crimson}`,
+                padding: '22px 24px',
+                borderRadius: 8,
               }}
             >
-              {reel.stampLabel}
+              <div style={{ fontSize: 14, color: CASE_THEME.inkMuted, letterSpacing: '0.14em' }}>
+                MINIMUM BID PRICE
+              </div>
+              <div
+                style={{
+                  fontSize: 54,
+                  fontWeight: 900,
+                  fontFamily: BROADCAST_THEME.mono,
+                  color: CASE_THEME.gold,
+                  marginTop: 4,
+                }}
+              >
+                {formatPhp(listing.minimumBidPrice)}
+              </div>
+              {ppsqm ? (
+                <div
+                  style={{
+                    marginTop: 8,
+                    fontSize: 16,
+                    fontFamily: BROADCAST_THEME.mono,
+                    color: CASE_THEME.inkMuted,
+                  }}
+                >
+                  {formatPhp(ppsqm)} / sqm
+                </div>
+              ) : null}
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 18,
+                fontSize: 19,
+              }}
+            >
+              <div style={{ borderTop: `1px solid ${CASE_THEME.border}`, paddingTop: 12 }}>
+                <div style={{ fontSize: 13, color: CASE_THEME.inkMuted, letterSpacing: '0.08em' }}>
+                  LOT / FLOOR AREA
+                </div>
+                <div style={{ fontWeight: 700, marginTop: 4, fontFamily: BROADCAST_THEME.mono }}>
+                  {listing.lotAreaSqm ? `${listing.lotAreaSqm} sqm lot` : 'Verify'}
+                  {listing.floorAreaSqm ? ` · ${listing.floorAreaSqm} sqm flr` : ''}
+                </div>
+              </div>
+              <div style={{ borderTop: `1px solid ${CASE_THEME.border}`, paddingTop: 12 }}>
+                <div style={{ fontSize: 13, color: CASE_THEME.inkMuted, letterSpacing: '0.08em' }}>
+                  AUCTION / DEADLINE
+                </div>
+                <div style={{ fontWeight: 700, marginTop: 4, fontFamily: BROADCAST_THEME.mono, fontSize: 17, lineHeight: 1.25 }}>
+                  {listing.biddingDeadline ?? 'Verify Cutoff'}
+                </div>
+              </div>
             </div>
           </div>
         </div>
