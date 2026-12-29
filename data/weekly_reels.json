@@ -6,294 +6,310 @@
     "dayName": "Case File #01",
     "angle": "lowest-bid",
     "angleTitle": "PINAKAMURANG ENTRY",
-    "hookLine": "₱264,000 na lang ang minimum bid sa 2027 – Jan. 15!",
+    "hookLine": "₱264,000 minimum bid sa Sariaya — sulit ba?",
     "stampLabel": "VERIFY OCCUPANCY",
     "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
+    "verdictQuestion": "BILI O PASS sa Sariaya?",
+    "honestCatch": "Hindi pa kumpirmado ang occupancy — mag-ocular inspection muna at suriin ang TCT, real property tax, at HOA dues.",
     "funnelCounts": {
       "totalScanned": 30,
-      "photoVerified": 30,
+      "photoVerified": 10,
       "spotlight": 1
     },
     "listing": {
-      "id": "f142c2f973c80f38",
+      "id": "01092b681d373507",
       "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-6",
+      "propertyCode": "846202610230004",
       "propertyType": "House & Lot",
       "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
+        "city": "Sariaya",
+        "province": "Quezon",
         "region": "Luzon",
-        "fullAddress": "Pag-IBIG Acquired Asset (846202610230004) Lot 23 NON-SUBDIVISION SAMPALOC 2, SARIAYA, QUEZON, 4322 – 1st Public Auction on Jan. 11, 2027 – Jan. 15, 2027"
+        "fullAddress": "Lot 23 NON-SUBDIVISION SAMPALOC 2, SARIAYA, QUEZON, 4322"
       },
       "lotAreaSqm": 220,
       "floorAreaSqm": null,
       "minimumBidPrice": 264000,
       "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/f142c2f973c80f38-0.jpg",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/01092b681d373507-0.jpg",
       "galleryImages": [
-        "/images/f142c2f973c80f38-0.jpg",
-        "/images/f142c2f973c80f38-1.jpg",
-        "/images/f142c2f973c80f38-2.jpg",
-        "/images/f142c2f973c80f38-3.jpg"
+        "/images/01092b681d373507-0.jpg"
       ],
-      "receiptImagePath": "/receipts/f142c2f973c80f38.png",
+      "satelliteImagePath": "/satellite/01092b681d373507.jpg",
+      "satelliteCoords": {
+        "lat": 13.96298,
+        "lon": 121.52434,
+        "approx": true
+      },
       "hasRealPhoto": true,
       "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-846202610230004-lot-23-non-subdivision-sampaloc-2-sariaya-quezon-4322-1st-public-auction-on-jan-11-2027-jan-15-2027/",
-      "scrapedAt": "2026-12-29T02:09:24.601Z"
+      "scrapedAt": "2026-12-29T04:34:15.291Z"
     },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number one, pinakamurang entry sa batch na ito. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon area ang House and Lot na ito, at sa raw record nakatag lang ang petsang January 15, 2027 kaya kailangan pang i-verify ang eksaktong barangay at street. Heto ang resibo. Minimum bid ay 264,000 pesos lang. Lot area ay 220 square meters, pero wala pang nakalistang floor area. Lumalabas na 1,200 pesos lang bawat square meter. Ngayon, reality check math tayo. Sa 20-year financing, ang estimated monthly amortization ay nasa 1,575 pesos lang, halos presyo ng isang grocery run. Pero huwag agad masilaw dahil walang nakalistang market value estimate sa record, kaya hindi natin dapat hulaan ang totoong discount hangga't hindi natin nache-check ang comps sa paligid. Ito ang catch. As-Is Where-Is ang bentahan, unknown ang occupancy status, at puwedeng may unpaid real property taxes o HOA dues na sasagutin ng buyer. Kailangan ding i-confirm ang final bidding deadline bago mag-prepare ng pondo. Ikaw, sa ganitong halaga at risk, sulit ba? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 97.76,
-    "durationInFrames": 2367,
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 1, isang house and lot sa Sariaya, Quezon sa Luzon mula sa ForeclosurePH na may pinakamababang entry price. Bili o pass? Tingnan po natin. Makikita ang aktwal na larawan nito mula sa opisyal na listing ng ForeclosurePH, kaya may panimulang gabay tayo bago magdesisyon at bumisita sa lugar. Ang minimum bid ay 264,000 pesos. May lot area itong 220 square meters, habang walang nakasaad na floor area, kaya lumalabas na 1,200 pesos kada square meter ang presyo. Walang ibinigay na estimated market value, kaya mahalagang ikumpara ito sa presyo ng kalapit na mga ari-arian. Kung gagamit ng financing sa loob ng 20 taon, tinatayang nasa 1,575 pesos ang buwanang hulog. Bilang paalala, unknown ang occupancy status nito at ibinebenta ito sa As-Is Where-Is basis. Kaya tiyakin muna ang aktwal na kalagayan, mga hindi nabayarang buwis, HOA dues, at posibleng pagpapakumpuni. Ang bid period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 88.24,
+    "durationInFrames": 2139,
     "audioPath": "audio/case-01-lowest-bid.wav"
   },
   {
-    "id": "case-02-biggest-discount",
+    "id": "case-02-condo-steal",
     "dayIndex": 1,
     "dayLabel": "#02",
     "dayName": "Case File #02",
-    "angle": "biggest-discount",
-    "angleTitle": "MALAKING DISCOUNT",
-    "hookLine": "Malaking markdown ba talaga itong 2027 – Jan. 15 foreclosed unit?",
-    "stampLabel": "VERIFY OCCUPANCY",
-    "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
+    "angle": "condo-steal",
+    "angleTitle": "CONDO STEAL",
+    "hookLine": "Foreclosed condominium sa Imus for ₱1,987,650",
+    "stampLabel": "OCCUPIED · VERIFY",
+    "stampColor": "crimson",
+    "verdictQuestion": "BILI O PASS sa Imus?",
+    "honestCatch": "May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.",
     "funnelCounts": {
       "totalScanned": 30,
-      "photoVerified": 30,
+      "photoVerified": 10,
       "spotlight": 1
     },
     "listing": {
-      "id": "81b0ebe913335559",
+      "id": "5ec104e7643abeaa",
       "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-2",
+      "propertyCode": "815202606110108",
+      "propertyType": "Condominium",
+      "location": {
+        "city": "Imus",
+        "province": "Cavite",
+        "region": "Luzon",
+        "fullAddress": "Unit B6-114 GROUND Flr. 6 URBAN DECA HOMES MAHOGANY MAGDALO, CITY OF IMUS , CAVITE, 4103"
+      },
+      "lotAreaSqm": 36.5,
+      "floorAreaSqm": null,
+      "minimumBidPrice": 1987650,
+      "occupancyStatus": "Occupied",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/5ec104e7643abeaa-0.jpg",
+      "galleryImages": [
+        "/images/5ec104e7643abeaa-0.jpg"
+      ],
+      "satelliteImagePath": "/satellite/5ec104e7643abeaa.jpg",
+      "satelliteCoords": {
+        "lat": 14.42902,
+        "lon": 120.93658,
+        "approx": true
+      },
+      "hasRealPhoto": true,
+      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202606110108-unit-b6-114-ground-flr-6-urban-deca-homes-mahogany-magdalo-city-of-imus-cavite-4103-2nd-public-auction-on-jan-11-2027-jan-15-2027-occupied/",
+      "scrapedAt": "2026-12-29T04:34:17.865Z"
+    },
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 2, titingnan naman natin ang isang condominium unit sa Imus, Cavite sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang mahinahon. May kasamang aktwal na larawan ito mula sa opisyal na listing, kaya malinaw nating nasusuri ang panlabas nitong kundisyon bago maglaan ng oras. Ang minimum bid ay 1,987,650 pesos. May sukat itong 36.5 square meters at walang nakahiwalay na floor area sa record, kaya pumapatak sa 54,456 pesos kada square meter ang presyo. Wala pong nakalagay na estimated market value, kaya mainam na suriin muna ang presyuhan ng mga katulad na unit sa paligid. Kung babayaran sa loob ng 20 taon, tinatayang nasa 11,856 pesos ang buwanang hulog. Pakitandaan po na occupied ang unit na ito at ibinebenta sa As-Is Where-Is basis. Mahalagang alamin ang proseso ng possession, ang mga buwis, association dues, at posibleng gastos sa pagsasaayos. Ang auction period ay mula January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 84.78,
+    "durationInFrames": 2056,
+    "audioPath": "audio/case-02-condo-steal.wav"
+  },
+  {
+    "id": "case-03-red-flag-audit",
+    "dayIndex": 2,
+    "dayLabel": "#03",
+    "dayName": "Case File #03",
+    "angle": "red-flag-audit",
+    "angleTitle": "RED-FLAG AUDIT",
+    "hookLine": "Occupied property sa Cabuyao — suriin bago mag-bid",
+    "stampLabel": "OCCUPIED · VERIFY",
+    "stampColor": "crimson",
+    "verdictQuestion": "BILI O PASS sa Cabuyao?",
+    "honestCatch": "May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.",
+    "funnelCounts": {
+      "totalScanned": 30,
+      "photoVerified": 10,
+      "spotlight": 1
+    },
+    "listing": {
+      "id": "7bf99f7a7f4a1173",
+      "source": "ForeclosurePH",
+      "propertyCode": "815201706270065",
       "propertyType": "House & Lot",
       "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
+        "city": "Cabuyao",
+        "province": "Laguna",
+        "region": "Luzon",
+        "fullAddress": "Lot 5 Blk. 70 Phase 1 EXTRAORDINARY HOMES MAMATID, CITY OF CABUYAO, LAGUNA"
+      },
+      "lotAreaSqm": 32,
+      "floorAreaSqm": null,
+      "minimumBidPrice": 401400,
+      "occupancyStatus": "Occupied",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/7bf99f7a7f4a1173-0.jpg",
+      "galleryImages": [
+        "/images/7bf99f7a7f4a1173-0.jpg"
+      ],
+      "satelliteImagePath": "/satellite/7bf99f7a7f4a1173.jpg",
+      "satelliteCoords": {
+        "lat": 14.28014,
+        "lon": 121.12348,
+        "approx": true
+      },
+      "hasRealPhoto": true,
+      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815201706270065-lot-5-blk-70-phase-1-extraordinary-homes-mamatid-city-of-cabuyao-laguna-negotiated-sale-on-jan-11-2027-jan-15-2027-occupied/",
+      "scrapedAt": "2026-12-29T04:34:08.079Z"
+    },
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 3, susuriin natin nang mabuti ang isang house and lot sa Cabuyao, Laguna sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin ang mga detalyeng dapat bantayan. Makikita rito ang aktwal na larawan mula sa opisyal na source, kaya agad tayong nakakabuo ng tapat na unang pagsusuri. Ang minimum bid ay 401,400 pesos. Ang lot area ay 32 square meters at walang nakasaad na floor area, kaya lumalabas na 12,544 pesos kada square meter ang presyo. Walang ibinigay na estimated market value sa listing, kaya kailangang i-verify ang tunay na halaga sa lugar. Sa 20 taong hulugan, tinatayang nasa 2,394 pesos ang buwanang bayad. Ang mahalagang paalala dito ay ang occupancy status nitong occupied. Bukod pa rito, ibinebenta ito sa As-Is Where-Is basis, kaya tiyakin ang buwis, HOA dues, pagpapakumpuni, at maayos na proseso ng turnover. Ang deadline ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 88.12,
+    "durationInFrames": 2136,
+    "audioPath": "audio/case-03-red-flag-audit.wav"
+  },
+  {
+    "id": "case-04-red-flag-audit",
+    "dayIndex": 3,
+    "dayLabel": "#04",
+    "dayName": "Case File #04",
+    "angle": "red-flag-audit",
+    "angleTitle": "DEAL SPOTLIGHT",
+    "hookLine": "Occupied property sa Cabuyao — suriin bago mag-bid",
+    "stampLabel": "OCCUPIED · VERIFY",
+    "stampColor": "crimson",
+    "verdictQuestion": "BILI O PASS sa Cabuyao?",
+    "honestCatch": "May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.",
+    "funnelCounts": {
+      "totalScanned": 30,
+      "photoVerified": 10,
+      "spotlight": 1
+    },
+    "listing": {
+      "id": "997d2b86da9bdd03",
+      "source": "ForeclosurePH",
+      "propertyCode": "815202210280529",
+      "propertyType": "House & Lot",
+      "location": {
+        "city": "Cabuyao",
+        "province": "Laguna",
+        "region": "Luzon",
+        "fullAddress": "Lot 70 Blk. 169 Phase 2 MABUHAY CITY-CABUYAO MAMATID, CITY OF CABUYAO, LAGUNA, 4025"
+      },
+      "lotAreaSqm": 36,
+      "floorAreaSqm": null,
+      "minimumBidPrice": 491500,
+      "occupancyStatus": "Occupied",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/997d2b86da9bdd03-0.jpg",
+      "galleryImages": [
+        "/images/997d2b86da9bdd03-0.jpg"
+      ],
+      "satelliteImagePath": "/satellite/997d2b86da9bdd03.jpg",
+      "satelliteCoords": {
+        "lat": 14.28014,
+        "lon": 121.12348,
+        "approx": true
+      },
+      "hasRealPhoto": true,
+      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202210280529-lot-70-blk-169-phase-2-mabuhay-city-cabuyao-mamatid-city-of-cabuyao-laguna-4025-negotiated-sale-on-jan-11-2027-jan-15-2027-occupied/",
+      "scrapedAt": "2026-12-29T04:34:25.006Z"
+    },
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 4, isa pang house and lot sa Cabuyao, Laguna sa Luzon ang ating pag-aaralan mula sa ForeclosurePH. Bili o pass? Tingnan po natin kung angkop ito sa inyong plano. May aktwal na larawan na kalakip ang opisyal na listing nito, kaya nakakatulong ito sa mas maingat na pagsusuri ng property. Ang minimum bid ay 491,500 pesos. May lot area itong 36 square meters at walang nakalistang floor area, kaya nasa 13,653 pesos kada square meter ang lumalabas na presyo. Walang nakasaad na estimated market value, kaya mahalagang magsagawa ng sariling paghahambing sa kalapit na komunidad. Sa loob ng 20 taong paghuhulog, tinatayang nasa 2,932 pesos ang buwanang bayarin. Paalala lamang po, occupied ang property na ito at ibinebenta sa As-Is Where-Is basis. Kaya maiging silipin ang mga buwis, association dues, posibleng gastos sa pagpapaayos, at sitwasyon ng kasalukuyang nakatira. Ang bidding period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 78.03,
+    "durationInFrames": 1894,
+    "audioPath": "audio/case-04-red-flag-audit.wav"
+  },
+  {
+    "id": "case-05-red-flag-audit",
+    "dayIndex": 4,
+    "dayLabel": "#05",
+    "dayName": "Case File #05",
+    "angle": "red-flag-audit",
+    "angleTitle": "VALUE CHECK",
+    "hookLine": "Occupied property sa General Trias — suriin bago mag-bid",
+    "stampLabel": "OCCUPIED · VERIFY",
+    "stampColor": "crimson",
+    "verdictQuestion": "BILI O PASS sa General Trias?",
+    "honestCatch": "May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.",
+    "funnelCounts": {
+      "totalScanned": 30,
+      "photoVerified": 10,
+      "spotlight": 1
+    },
+    "listing": {
+      "id": "f5c9215e85de82cb",
+      "source": "ForeclosurePH",
+      "propertyCode": "815202606250056",
+      "propertyType": "House & Lot",
+      "location": {
+        "city": "General Trias",
+        "province": "Cavite",
+        "region": "Luzon",
+        "fullAddress": "Lot 31 & 33 Blk. 23 Section 1 SUNNY BROOKE I SAN FRANCISCO, CITY OF GENERAL TRIAS, CAVITE, 4107"
+      },
+      "lotAreaSqm": 78,
+      "floorAreaSqm": null,
+      "minimumBidPrice": 895160,
+      "occupancyStatus": "Occupied",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/f5c9215e85de82cb-0.jpg",
+      "galleryImages": [
+        "/images/f5c9215e85de82cb-0.jpg"
+      ],
+      "satelliteImagePath": "/satellite/f5c9215e85de82cb.jpg",
+      "satelliteCoords": {
+        "lat": 14.38612,
+        "lon": 120.88029,
+        "approx": true
+      },
+      "hasRealPhoto": true,
+      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202606250056-lot-31-33-blk-23-section-1-sunny-brooke-i-san-francisco-city-of-general-trias-cavite-4107-2nd-public-auction-on-jan-11-2027-jan-15-2027-occupie/",
+      "scrapedAt": "2026-12-29T04:34:02.722Z"
+    },
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 5, isang house and lot naman sa General Trias, Cavite sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin ang tunay nitong halaga. Makikita natin ang aktwal na larawan ng ari-arian mula mismo sa opisyal na source, para may malinaw na batayan bago magpatuloy. Ang minimum bid ay 895,160 pesos. May maayos itong lot area na 78 square meters, habang walang nakalagay na floor area, kaya lumalabas sa 11,476 pesos kada square meter ang presyo. Wala pang ibinigay na estimated market value, kaya mainam na ihambing ito sa presyo ng ibang property sa subdivision o barangay. Kung kukunin sa 20 taong hulugan, tinatayang nasa 5,339 pesos ang buwanang amortisasyon. Gayunpaman, tandaan pong occupied ang status nito at ibinebenta sa As-Is Where-Is basis. Tiyakin ang estado ng buwis, HOA dues, posibleng pagkukumpuni, at aktwal na sitwasyon sa lugar. Ang bid schedule ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 81.03,
+    "durationInFrames": 1966,
+    "audioPath": "audio/case-05-red-flag-audit.wav"
+  },
+  {
+    "id": "case-06-lowest-bid",
+    "dayIndex": 5,
+    "dayLabel": "#06",
+    "dayName": "Case File #06",
+    "angle": "lowest-bid",
+    "angleTitle": "LISTING AUDIT",
+    "hookLine": "₱1,341,400 minimum bid sa Santa Barbara — sulit ba?",
+    "stampLabel": "VERIFY OCCUPANCY",
+    "stampColor": "amber",
+    "verdictQuestion": "BILI O PASS sa Santa Barbara?",
+    "honestCatch": "Hindi pa kumpirmado ang occupancy — mag-ocular inspection muna at suriin ang TCT, real property tax, at HOA dues.",
+    "funnelCounts": {
+      "totalScanned": 30,
+      "photoVerified": 10,
+      "spotlight": 1
+    },
+    "listing": {
+      "id": "68151548ba95285d",
+      "source": "ForeclosurePH",
+      "propertyCode": "858202608200006",
+      "propertyType": "House & Lot",
+      "location": {
+        "city": "Santa Barbara",
+        "province": "Iloilo",
         "region": "Visayas",
-        "fullAddress": "Pag-IBIG Acquired Asset (858202608200006) Lot 10 Blk. 21 DECA HOMES STA BARBARA RESIDENCES- SOCIALIZED PHASE 2 BALABAG, SANTA BARBARA, ILOILO, 5002 – Negotiated Sale on Jan. 11, 2027 – Jan. 15, 2027"
+        "fullAddress": "Lot 10 Blk. 21 DECA HOMES STA BARBARA RESIDENCES- SOCIALIZED PHASE 2 BALABAG, SANTA BARBARA, ILOILO, 5002"
       },
       "lotAreaSqm": 35,
       "floorAreaSqm": null,
       "minimumBidPrice": 1341400,
       "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/81b0ebe913335559-0.jpg",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/68151548ba95285d-0.jpg",
       "galleryImages": [
-        "/images/81b0ebe913335559-0.jpg",
-        "/images/81b0ebe913335559-1.jpg",
-        "/images/81b0ebe913335559-2.jpg",
-        "/images/81b0ebe913335559-3.jpg"
+        "/images/68151548ba95285d-0.jpg"
       ],
-      "receiptImagePath": "/receipts/81b0ebe913335559.png",
+      "satelliteImagePath": "/satellite/68151548ba95285d.jpg",
+      "satelliteCoords": {
+        "lat": 10.82728,
+        "lon": 122.53174,
+        "approx": true
+      },
       "hasRealPhoto": true,
       "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-858202608200006-lot-10-blk-21-deca-homes-sta-barbara-residences-socialized-phase-2-balabag-santa-barbara-iloilo-5002-negotiated-sale-on-jan-11-2027-jan-15-2027/",
-      "scrapedAt": "2026-12-29T02:09:15.943Z"
+      "scrapedAt": "2026-12-29T04:34:05.295Z"
     },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang may totoong photo, pero isa lang ang iimbestigahan natin. Case number two, ang tinaguriang malaking discount pick. Bili o Pass? Silipin mo ang actual listing photo galing sa ForeclosurePH. Nasa Visayas ang House and Lot na ito, at sa batch tag nakalagay lang ang January 15, 2027 kaya kailangan pang kumpirmahin ang eksaktong lungsod at barangay. Ilabas ang resibo. Minimum bid ay 1,341,400 pesos. Lot area ay 35 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,326 pesos bawat square meter. Reality check math tayo. Sa 20-year financing estimate, nasa 8,001 pesos ang estimated monthly amortization. Pero heto ang matalinong tanong: malaking discount nga ba talaga? Walang nakalistang market value estimate sa record, kaya bago ka maniwala sa label, ikumpara muna ang presyo ng mga katabing bahay sa lugar. Ang honest catch natin: As-Is Where-Is ang bentahan, unknown ang occupancy status, at maaaring may lumang amilyar o HOA dues na sasaluhin mo. Wala ring confirmed bidding deadline sa summary, kaya huwag munang maglabas ng bid deposit nang walang beripikasyon. Sulit bang habulin o masyadong malabo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 73.16,
-    "durationInFrames": 1777,
-    "audioPath": "audio/case-02-biggest-discount.wav"
-  },
-  {
-    "id": "case-03-ready-to-move",
-    "dayIndex": 2,
-    "dayLabel": "#03",
-    "dayName": "Case File #03",
-    "angle": "ready-to-move",
-    "angleTitle": "UNOCCUPIED PICK",
-    "hookLine": "UNOCCUPIED House & Lot sa 2027 – Jan. 15 — sulit ba?",
-    "stampLabel": "VERIFY OCCUPANCY",
-    "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
-    "funnelCounts": {
-      "totalScanned": 30,
-      "photoVerified": 30,
-      "spotlight": 1
-    },
-    "listing": {
-      "id": "9642646ba73ab8ef",
-      "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-8",
-      "propertyType": "House & Lot",
-      "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
-        "region": "Luzon",
-        "fullAddress": "Pag-IBIG Acquired Asset (815202407260013) Lot 21 Blk. 36 Phase 1 WESTDALE VILLAS SUBDIVISION PUNTA I, TANZA, CAVITE, 4108 – Negotiated Sale on Jan. 11, 2027 – Jan. 15, 2027"
-      },
-      "lotAreaSqm": 36,
-      "floorAreaSqm": null,
-      "minimumBidPrice": 1914700,
-      "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/9642646ba73ab8ef-0.jpg",
-      "galleryImages": [
-        "/images/9642646ba73ab8ef-0.jpg",
-        "/images/9642646ba73ab8ef-1.jpg",
-        "/images/9642646ba73ab8ef-2.jpg",
-        "/images/9642646ba73ab8ef-3.jpg"
-      ],
-      "receiptImagePath": "/receipts/9642646ba73ab8ef.png",
-      "hasRealPhoto": true,
-      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202407260013-lot-21-blk-36-phase-1-westdale-villas-subdivision-punta-i-tanza-cavite-4108-negotiated-sale-on-jan-11-2027-jan-15-2027/",
-      "scrapedAt": "2026-12-29T02:09:29.099Z"
-    },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang bubusisiin natin. Case number three, ang unoccupied pick candidate. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, pero sa raw record ang tag lang ay January 15, 2027 kaya kailangan pang kunin ang eksaktong address at subdivision. Heto ang resibo. Minimum bid ay 1,914,700 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Lumalabas na 53,186 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 11,420 pesos kada buwan. Walang nakalistang market value estimate sa summary, kaya hindi natin masabi kung gaano kalaki ang discount kumpara sa ibang unit sa paligid. Mag-research muna ng comps bago mag-bid. At heto ang malaking red flag na hindi sinasabi ng iba. Kahit nakalabel ito bilang unoccupied pick, sa mismong record ay unknown ang occupancy status. Huwag magtiwala sa label lang. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. I-audit mo nang personal bago sumugal. Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 68.13,
-    "durationInFrames": 1656,
-    "audioPath": "audio/case-03-ready-to-move.wav"
-  },
-  {
-    "id": "case-04-condo-steal",
-    "dayIndex": 3,
-    "dayLabel": "#04",
-    "dayName": "Case File #04",
-    "angle": "condo-steal",
-    "angleTitle": "CONDO STEAL",
-    "hookLine": "Foreclosed condo sa 2027 – Jan. 15 for ₱1,984,400 — bili o pass?",
-    "stampLabel": "VERIFY OCCUPANCY",
-    "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
-    "funnelCounts": {
-      "totalScanned": 30,
-      "photoVerified": 30,
-      "spotlight": 1
-    },
-    "listing": {
-      "id": "9c47def6ce2fc3d8",
-      "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-4",
-      "propertyType": "House & Lot",
-      "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
-        "region": "Luzon",
-        "fullAddress": "Pag-IBIG Acquired Asset (815202610290045) Lot 33 Blk. 43 Phase 1 WESTDALE VILLAS SUBDIVISION PUNTA I, TANZA, CAVITE, 4108 – 1st Public Auction on Jan. 11, 2027 – Jan. 15, 2027"
-      },
-      "lotAreaSqm": 36,
-      "floorAreaSqm": null,
-      "minimumBidPrice": 1984400,
-      "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/9c47def6ce2fc3d8-0.jpg",
-      "galleryImages": [
-        "/images/9c47def6ce2fc3d8-0.jpg",
-        "/images/9c47def6ce2fc3d8-1.jpg",
-        "/images/9c47def6ce2fc3d8-2.jpg",
-        "/images/9c47def6ce2fc3d8-3.jpg"
-      ],
-      "receiptImagePath": "/receipts/9c47def6ce2fc3d8.png",
-      "hasRealPhoto": true,
-      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202610290045-lot-33-blk-43-phase-1-westdale-villas-subdivision-punta-i-tanza-cavite-4108-1st-public-auction-on-jan-11-2027-jan-15-2027/",
-      "scrapedAt": "2026-12-29T02:09:20.262Z"
-    },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasailalim natin sa audit. Case number four, ang condo steal slot. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, at sa batch summary ay January 15, 2027 lang ang nakalagay kaya kailangan pang beripikahin ang eksaktong lokasyon at proyekto. Diretso sa resibo. Minimum bid ay 1,984,400 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Ang price per square meter ay nasa 55,122 pesos. Reality check math naman. Sa 20-year financing estimate, ang monthly amortization ay pumapatak sa 11,836 pesos. Walang nakalistang market value estimate sa record, kaya walang siguradong porsyento ng discount hangga't hindi natin kinukumpara ang bentahan sa mismong lugar. Heto ang matinding catch. Kahit condo steal ang tag nito sa ating shortlist, House and Lot ang nakalagay na property type sa mismong listing source! Malaking babala iyan para i-check muna ang titulo at klasipikasyon. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, posibleng may utang sa amilyar at HOA dues, at unconfirmed ang deadline. Pabor ka ba o duda? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 85.36,
-    "durationInFrames": 2069,
-    "audioPath": "audio/case-04-condo-steal.wav"
-  },
-  {
-    "id": "case-05-lot-play",
-    "dayIndex": 4,
-    "dayLabel": "#05",
-    "dayName": "Case File #05",
-    "angle": "lot-play",
-    "angleTitle": "LOT INVESTMENT",
-    "hookLine": "Murang lupa sa 2027 — smart investment o sakit ng ulo?",
-    "stampLabel": "VERIFY OCCUPANCY",
-    "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
-    "funnelCounts": {
-      "totalScanned": 30,
-      "photoVerified": 30,
-      "spotlight": 1
-    },
-    "listing": {
-      "id": "e8bd2c2bf97ab87f",
-      "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-5",
-      "propertyType": "House & Lot",
-      "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
-        "region": "Luzon",
-        "fullAddress": "Pag-IBIG Acquired Asset (815202611170034) Lot 1 Blk. 50 WESTDALE VILLAS SUBDIVISION PUNTA II, TANZA, CAVITE, 4108 – 1st Public Auction on Jan. 11, 2027 – Jan. 15, 2027"
-      },
-      "lotAreaSqm": 59,
-      "floorAreaSqm": null,
-      "minimumBidPrice": 2249200,
-      "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/e8bd2c2bf97ab87f-0.jpg",
-      "galleryImages": [
-        "/images/e8bd2c2bf97ab87f-0.jpg",
-        "/images/e8bd2c2bf97ab87f-1.jpg",
-        "/images/e8bd2c2bf97ab87f-2.jpg",
-        "/images/e8bd2c2bf97ab87f-3.jpg"
-      ],
-      "receiptImagePath": "/receipts/e8bd2c2bf97ab87f.png",
-      "hasRealPhoto": true,
-      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202611170034-lot-1-blk-50-westdale-villas-subdivision-punta-ii-tanza-cavite-4108-1st-public-auction-on-jan-11-2027-jan-15-2027/",
-      "scrapedAt": "2026-12-29T02:09:22.516Z"
-    },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang hihimayin natin. Case number five, ang lot investment pick. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, pero gaya ng ibang record, January 15, 2027 lang ang nakalagay na tag kaya kailangan pang alamin ang eksaktong lungsod at street. Heto ang resibo. Minimum bid ay 2,249,200 pesos. Lot area ay 59 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,122 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 13,416 pesos kada buwan. Walang nakalistang market value estimate sa source, kaya hindi tayo puwedeng umasa sa hula para sukatin ang discount. I-check muna ang zonal value at recent sales sa paligid. Ito ang honest catch. Lot investment ang angle nito, pero House and Lot ang klasipikasyon kahit walang nakalistang floor area. Kaya tanungin muna: may pakinabang pa ba ang istruktura, o lupa lang talaga ang binabayaran mo? As-Is Where-Is ito, unknown ang occupancy, posibleng may unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Smart buy ba o skip? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 90.07,
-    "durationInFrames": 2183,
-    "audioPath": "audio/case-05-lot-play.wav"
-  },
-  {
-    "id": "case-06-metro-pick",
-    "dayIndex": 5,
-    "dayLabel": "#06",
-    "dayName": "Case File #06",
-    "angle": "metro-pick",
-    "angleTitle": "METRO MANILA PICK",
-    "hookLine": "Metro Manila foreclosed deal sa 2027 – Jan. 15: ₱2,375,100!",
-    "stampLabel": "VERIFY OCCUPANCY",
-    "stampColor": "amber",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Hindi pa confirmed ang occupancy — mag-ocular inspection at i-check ang TCT, RPT arrears, at HOA dues.",
-    "funnelCounts": {
-      "totalScanned": 30,
-      "photoVerified": 30,
-      "spotlight": 1
-    },
-    "listing": {
-      "id": "55cd5b37fb449468",
-      "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-22",
-      "propertyType": "House & Lot",
-      "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027",
-        "region": "Metro Manila",
-        "fullAddress": "Pag-IBIG Acquired Asset (815202406030008) Unit 11F-68 11TH Flr. 2-Q75 URBAN DECA HOMES MANILA BARANGAY 101, TONDO I/II, NCR, CITY OF MANILA, FIRST DISTRICT, 1012 – Negotiated Sale on Jan. 11, 2027 – Jan. 15, 2027"
-      },
-      "lotAreaSqm": 22.95,
-      "floorAreaSqm": null,
-      "minimumBidPrice": 2375100,
-      "occupancyStatus": "Unknown",
-      "biddingDeadline": null,
-      "imageUrl": "/images/55cd5b37fb449468-0.jpg",
-      "galleryImages": [
-        "/images/55cd5b37fb449468-0.jpg"
-      ],
-      "hasRealPhoto": true,
-      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815202406030008-unit-11f-68-11th-flr-2-q75-urban-deca-homes-manila-barangay-101-tondo-i-ii-ncr-city-of-manila-first-district-1012-negotiated-sale-on-jan-11-2027-j/",
-      "scrapedAt": "2026-12-29T02:09:36.688Z"
-    },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang sasalain natin sa Bili o Pass. Case number six, ang Metro Manila pick. Tingnan mo itong totoong listing photo galing sa ForeclosurePH. Nasa Metro Manila ang House and Lot na ito, at sa raw tag ay January 15, 2027 lang ang nakalagay kaya kailangan pang i-verify ang eksaktong city at barangay. Ilabas ang resibo. Minimum bid ay 2,375,100 pesos. Lot area ay 22.95 square meters lang, at wala pang nakalistang floor area. Malaking numero ito: 103,490 pesos kada square meter! Reality check math tayo. Sa 20-year financing estimate, nasa 14,166 pesos ang monthly amortization. Pero dahil walang nakalistang market value estimate sa record, hindi natin mapatunayan agad kung steal ito o mahal na sa lokasyong iyan. Ito ang honest catch. Maliit ang 22.95 square meters na lote para sa halos 2.4 million pesos, at hindi pa malinaw ang kondisyon ng loob o access sa kalsada. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, may risk ng unpaid taxes o HOA dues, at kailangan pang i-confirm ang bidding deadline. Mahal o sulit sa Metro Manila? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 115.34,
-    "durationInFrames": 2789,
-    "audioPath": "audio/case-06-metro-pick.wav"
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 6, tutungo naman tayo sa Visayas para sa isang house and lot sa Santa Barbara, Iloilo mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang maingat. May aktwal na larawan itong makikita sa opisyal na listing, na nagbibigay ng malinaw na panimulang pagtingin bago bumisita. Ang minimum bid ay 1,341,400 pesos. Ang lot area nito ay 35 square meters at walang nakalistang floor area, kaya lumalabas na 38,326 pesos kada square meter ang presyo. Wala pong nakasaad na estimated market value, kaya mahalagang alamin muna ang bentahan ng kaparehong bahay sa lugar. Kung gagamit ng 20 taong financing, tinatayang nasa 8,001 pesos ang buwanang hulog. Bilang maingat na paalala, unknown ang occupancy status nito at ibinebenta sa As-Is Where-Is basis. Kaya tiyakin muna ang kondisyon ng bahay, mga hindi bayad na buwis, association dues, at posibleng pagpapaayos. Ang deadline ng bid ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 83.23,
+    "durationInFrames": 2018,
+    "audioPath": "audio/case-06-lowest-bid.wav"
   },
   {
     "id": "case-07-red-flag-audit",
@@ -301,48 +317,50 @@
     "dayLabel": "#07",
     "dayName": "Case File #07",
     "angle": "red-flag-audit",
-    "angleTitle": "RED-FLAG AUDIT",
-    "hookLine": "HUWAG MAG-BID bago mo makita itong red flag sa 2027 – Jan. 15!",
+    "angleTitle": "FORECLOSED WATCH",
+    "hookLine": "Occupied property sa Bacolod City — suriin bago mag-bid",
     "stampLabel": "OCCUPIED · VERIFY",
     "stampColor": "crimson",
-    "verdictQuestion": "BILI O PASS sa 2027 – Jan. 15?",
-    "honestCatch": "Occupied pa ang unit — may eviction/settlement cost at timeline bago mag-move in. As-Is, Where-Is!",
+    "verdictQuestion": "BILI O PASS sa Bacolod City?",
+    "honestCatch": "May nakatira pa sa property — kailangang isaalang-alang ang turnover at settlement timeline. Sold As-Is, Where-Is.",
     "funnelCounts": {
       "totalScanned": 30,
-      "photoVerified": 30,
+      "photoVerified": 10,
       "spotlight": 1
     },
     "listing": {
-      "id": "7343fb7f0f875dd0",
+      "id": "6bcb1d0cd6bf260f",
       "source": "ForeclosurePH",
-      "propertyCode": "FPH-FB-3",
+      "propertyCode": "859202605200022",
       "propertyType": "House & Lot",
       "location": {
-        "city": "2027 – Jan. 15",
-        "province": "2027 (Occupied)",
-        "region": "Luzon",
-        "fullAddress": "Pag-IBIG Acquired Asset (815201706270065) Lot 5 Blk. 70 Phase 1 EXTRAORDINARY HOMES MAMATID, CITY OF CABUYAO, LAGUNA, – Negotiated Sale on Jan. 11, 2027 – Jan. 15, 2027 (Occupied)"
+        "city": "Bacolod City",
+        "province": "Negros Occidental",
+        "region": "Visayas",
+        "fullAddress": "Lot 23 Blk. 9 Phase 4 CHARITO HEIGHTS GRANADA, BACOLOD CITY, NEGROS OCCIDENTAL, 6100"
       },
-      "lotAreaSqm": 32,
+      "lotAreaSqm": 80,
       "floorAreaSqm": null,
-      "minimumBidPrice": 401400,
+      "minimumBidPrice": 1375600,
       "occupancyStatus": "Occupied",
-      "biddingDeadline": null,
-      "imageUrl": "/images/7343fb7f0f875dd0-0.jpg",
+      "biddingDeadline": "Jan. 11, 2027 – Jan. 15, 2027",
+      "imageUrl": "/images/6bcb1d0cd6bf260f-0.jpg",
       "galleryImages": [
-        "/images/7343fb7f0f875dd0-0.jpg",
-        "/images/7343fb7f0f875dd0-1.jpg",
-        "/images/7343fb7f0f875dd0-2.jpg",
-        "/images/7343fb7f0f875dd0-3.jpg"
+        "/images/6bcb1d0cd6bf260f-0.jpg"
       ],
-      "receiptImagePath": "/receipts/7343fb7f0f875dd0.png",
+      "satelliteImagePath": "/satellite/6bcb1d0cd6bf260f.jpg",
+      "satelliteCoords": {
+        "lat": 10.64288,
+        "lon": 122.93021,
+        "approx": true
+      },
       "hasRealPhoto": true,
-      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-815201706270065-lot-5-blk-70-phase-1-extraordinary-homes-mamatid-city-of-cabuyao-laguna-negotiated-sale-on-jan-11-2027-jan-15-2027-occupied/",
-      "scrapedAt": "2026-12-29T02:09:18.220Z"
+      "sourceUrl": "https://www.foreclosurephilippines.com/advert/pag-ibig-acquired-asset-859202605200022-lot-23-blk-9-phase-4-charito-heights-granada-bacolod-city-negros-occidental-6100-1st-public-auction-on-jan-11-2027-jan-15-2027-occupied/",
+      "scrapedAt": "2026-12-29T04:34:22.756Z"
     },
-    "narrationScript": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number seven, ang red-flag audit natin. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, at January 15, 2027 lang ang nakalagay na tag kaya kailangan pang kunin ang eksaktong address. Heto ang resibo. Minimum bid ay 401,400 pesos lang. Lot area ay 32 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 12,544 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, nasa 2,394 pesos lang ang hulog kada buwan, mas mura pa sa maraming upa. Pero walang nakalistang market value estimate sa record, kaya huwag munang mag-compute ng malaking kita o discount. Ngayon, heto ang mabigat na red flag. Malinaw na nakalagay sa listing na OCCUPIED ito! Ibig sabihin, may nakatira pang occupants kaya posibleng gumastos ka pa ng oras at legal fees para ma-turn over. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Kaya mo ba ang sakit ng ulo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH.",
-    "audioDurationSeconds": 93.14,
-    "durationInFrames": 2256,
+    "narrationScript": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 7, isang house and lot sa Bacolod City, Negros Occidental sa Visayas ang ating susuriin mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang malinaw. Nagtataglay ito ng aktwal na larawan mula sa opisyal na source, kaya mas napapadali ang unang pagtatasa sa pisikal na kalagayan nito. Ang minimum bid ay 1,375,600 pesos. Ang lot area ay 80 square meters, habang walang nakasaad na floor area, kaya pumapatak sa 17,195 pesos kada square meter ang presyo. Wala pong nakalagay na estimated market value, kaya mainam na ikumpara ito sa presyo ng katulad na ari-arian sa paligid. Kung babayaran sa loob ng 20 taon, tinatayang nasa 8,205 pesos ang buwanang hulog. Pakitandaan na occupied ang property na ito at ibinebenta sa As-Is Where-Is basis. Kaya maiging suriin ang mga buwis, HOA dues, posibleng gastos sa pagkukumpuni, at kasalukuyang kalagayan ng lugar. Ang auction period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH.",
+    "audioDurationSeconds": 87.85,
+    "durationInFrames": 2129,
     "audioPath": "audio/case-07-red-flag-audit.wav"
   }
 ]

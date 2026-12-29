@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-29T02:15:01.911Z",
+  "generatedAt": "2026-12-29T04:39:35.576Z",
   "fps": 24,
-  "voice": "Kore",
+  "voice": "Achernar",
   "model": "gemini-3.8-flash-lite-tts",
   "geminiCount": 7,
   "edgeFallbackCount": 0,
@@ -15,64 +15,64 @@
       "key": "case-01-lowest-bid",
       "kind": "property",
       "audioPath": "audio/case-01-lowest-bid.wav",
-      "durationSeconds": 97.76,
-      "durationInFrames": 2367,
+      "durationSeconds": 88.24,
+      "durationInFrames": 2139,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number one, pinakamurang entry sa batch na ito. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon area ang House and Lot na ito, at sa raw record nakatag lang ang petsang January 15, 2027 kaya kailangan pang i-verify ang eksaktong barangay at street. Heto ang resibo. Minimum bid ay 264,000 pesos lang. Lot area ay 220 square meters, pero wala pang nakalistang floor area. Lumalabas na 1,200 pesos lang bawat square meter. Ngayon, reality check math tayo. Sa 20-year financing, ang estimated monthly amortization ay nasa 1,575 pesos lang, halos presyo ng isang grocery run. Pero huwag agad masilaw dahil walang nakalistang market value estimate sa record, kaya hindi natin dapat hulaan ang totoong discount hangga't hindi natin nache-check ang comps sa paligid. Ito ang catch. As-Is Where-Is ang bentahan, unknown ang occupancy status, at puwedeng may unpaid real property taxes o HOA dues na sasagutin ng buyer. Kailangan ding i-confirm ang final bidding deadline bago mag-prepare ng pondo. Ikaw, sa ganitong halaga at risk, sulit ba? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 1, isang house and lot sa Sariaya, Quezon sa Luzon mula sa ForeclosurePH na may pinakamababang entry price. Bili o pass? Tingnan po natin. Makikita ang aktwal na larawan nito mula sa opisyal na listing ng ForeclosurePH, kaya may panimulang gabay tayo bago magdesisyon at bumisita sa lugar. Ang minimum bid ay 264,000 pesos. May lot area itong 220 square meters, habang walang nakasaad na floor area, kaya lumalabas na 1,200 pesos kada square meter ang presyo. Walang ibinigay na estimated market value, kaya mahalagang ikumpara ito sa presyo ng kalapit na mga ari-arian. Kung gagamit ng financing sa loob ng 20 taon, tinatayang nasa 1,575 pesos ang buwanang hulog. Bilang paalala, unknown ang occupancy status nito at ibinebenta ito sa As-Is Where-Is basis. Kaya tiyakin muna ang aktwal na kalagayan, mga hindi nabayarang buwis, HOA dues, at posibleng pagpapakumpuni. Ang bid period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
-    "case-02-biggest-discount": {
-      "key": "case-02-biggest-discount",
+    "case-02-condo-steal": {
+      "key": "case-02-condo-steal",
       "kind": "property",
-      "audioPath": "audio/case-02-biggest-discount.wav",
-      "durationSeconds": 73.16,
-      "durationInFrames": 1777,
+      "audioPath": "audio/case-02-condo-steal.wav",
+      "durationSeconds": 84.78,
+      "durationInFrames": 2056,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang may totoong photo, pero isa lang ang iimbestigahan natin. Case number two, ang tinaguriang malaking discount pick. Bili o Pass? Silipin mo ang actual listing photo galing sa ForeclosurePH. Nasa Visayas ang House and Lot na ito, at sa batch tag nakalagay lang ang January 15, 2027 kaya kailangan pang kumpirmahin ang eksaktong lungsod at barangay. Ilabas ang resibo. Minimum bid ay 1,341,400 pesos. Lot area ay 35 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,326 pesos bawat square meter. Reality check math tayo. Sa 20-year financing estimate, nasa 8,001 pesos ang estimated monthly amortization. Pero heto ang matalinong tanong: malaking discount nga ba talaga? Walang nakalistang market value estimate sa record, kaya bago ka maniwala sa label, ikumpara muna ang presyo ng mga katabing bahay sa lugar. Ang honest catch natin: As-Is Where-Is ang bentahan, unknown ang occupancy status, at maaaring may lumang amilyar o HOA dues na sasaluhin mo. Wala ring confirmed bidding deadline sa summary, kaya huwag munang maglabas ng bid deposit nang walang beripikasyon. Sulit bang habulin o masyadong malabo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 2, titingnan naman natin ang isang condominium unit sa Imus, Cavite sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang mahinahon. May kasamang aktwal na larawan ito mula sa opisyal na listing, kaya malinaw nating nasusuri ang panlabas nitong kundisyon bago maglaan ng oras. Ang minimum bid ay 1,987,650 pesos. May sukat itong 36.5 square meters at walang nakahiwalay na floor area sa record, kaya pumapatak sa 54,456 pesos kada square meter ang presyo. Wala pong nakalagay na estimated market value, kaya mainam na suriin muna ang presyuhan ng mga katulad na unit sa paligid. Kung babayaran sa loob ng 20 taon, tinatayang nasa 11,856 pesos ang buwanang hulog. Pakitandaan po na occupied ang unit na ito at ibinebenta sa As-Is Where-Is basis. Mahalagang alamin ang proseso ng possession, ang mga buwis, association dues, at posibleng gastos sa pagsasaayos. Ang auction period ay mula January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
-    "case-03-ready-to-move": {
-      "key": "case-03-ready-to-move",
+    "case-03-red-flag-audit": {
+      "key": "case-03-red-flag-audit",
       "kind": "property",
-      "audioPath": "audio/case-03-ready-to-move.wav",
-      "durationSeconds": 68.13,
-      "durationInFrames": 1656,
+      "audioPath": "audio/case-03-red-flag-audit.wav",
+      "durationSeconds": 88.12,
+      "durationInFrames": 2136,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang bubusisiin natin. Case number three, ang unoccupied pick candidate. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, pero sa raw record ang tag lang ay January 15, 2027 kaya kailangan pang kunin ang eksaktong address at subdivision. Heto ang resibo. Minimum bid ay 1,914,700 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Lumalabas na 53,186 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 11,420 pesos kada buwan. Walang nakalistang market value estimate sa summary, kaya hindi natin masabi kung gaano kalaki ang discount kumpara sa ibang unit sa paligid. Mag-research muna ng comps bago mag-bid. At heto ang malaking red flag na hindi sinasabi ng iba. Kahit nakalabel ito bilang unoccupied pick, sa mismong record ay unknown ang occupancy status. Huwag magtiwala sa label lang. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. I-audit mo nang personal bago sumugal. Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 3, susuriin natin nang mabuti ang isang house and lot sa Cabuyao, Laguna sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin ang mga detalyeng dapat bantayan. Makikita rito ang aktwal na larawan mula sa opisyal na source, kaya agad tayong nakakabuo ng tapat na unang pagsusuri. Ang minimum bid ay 401,400 pesos. Ang lot area ay 32 square meters at walang nakasaad na floor area, kaya lumalabas na 12,544 pesos kada square meter ang presyo. Walang ibinigay na estimated market value sa listing, kaya kailangang i-verify ang tunay na halaga sa lugar. Sa 20 taong hulugan, tinatayang nasa 2,394 pesos ang buwanang bayad. Ang mahalagang paalala dito ay ang occupancy status nitong occupied. Bukod pa rito, ibinebenta ito sa As-Is Where-Is basis, kaya tiyakin ang buwis, HOA dues, pagpapakumpuni, at maayos na proseso ng turnover. Ang deadline ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
-    "case-04-condo-steal": {
-      "key": "case-04-condo-steal",
+    "case-04-red-flag-audit": {
+      "key": "case-04-red-flag-audit",
       "kind": "property",
-      "audioPath": "audio/case-04-condo-steal.wav",
-      "durationSeconds": 85.36,
-      "durationInFrames": 2069,
+      "audioPath": "audio/case-04-red-flag-audit.wav",
+      "durationSeconds": 78.03,
+      "durationInFrames": 1894,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasailalim natin sa audit. Case number four, ang condo steal slot. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, at sa batch summary ay January 15, 2027 lang ang nakalagay kaya kailangan pang beripikahin ang eksaktong lokasyon at proyekto. Diretso sa resibo. Minimum bid ay 1,984,400 pesos. Lot area ay 36 square meters, at wala pang nakalistang floor area. Ang price per square meter ay nasa 55,122 pesos. Reality check math naman. Sa 20-year financing estimate, ang monthly amortization ay pumapatak sa 11,836 pesos. Walang nakalistang market value estimate sa record, kaya walang siguradong porsyento ng discount hangga't hindi natin kinukumpara ang bentahan sa mismong lugar. Heto ang matinding catch. Kahit condo steal ang tag nito sa ating shortlist, House and Lot ang nakalagay na property type sa mismong listing source! Malaking babala iyan para i-check muna ang titulo at klasipikasyon. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, posibleng may utang sa amilyar at HOA dues, at unconfirmed ang deadline. Pabor ka ba o duda? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 4, isa pang house and lot sa Cabuyao, Laguna sa Luzon ang ating pag-aaralan mula sa ForeclosurePH. Bili o pass? Tingnan po natin kung angkop ito sa inyong plano. May aktwal na larawan na kalakip ang opisyal na listing nito, kaya nakakatulong ito sa mas maingat na pagsusuri ng property. Ang minimum bid ay 491,500 pesos. May lot area itong 36 square meters at walang nakalistang floor area, kaya nasa 13,653 pesos kada square meter ang lumalabas na presyo. Walang nakasaad na estimated market value, kaya mahalagang magsagawa ng sariling paghahambing sa kalapit na komunidad. Sa loob ng 20 taong paghuhulog, tinatayang nasa 2,932 pesos ang buwanang bayarin. Paalala lamang po, occupied ang property na ito at ibinebenta sa As-Is Where-Is basis. Kaya maiging silipin ang mga buwis, association dues, posibleng gastos sa pagpapaayos, at sitwasyon ng kasalukuyang nakatira. Ang bidding period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
-    "case-05-lot-play": {
-      "key": "case-05-lot-play",
+    "case-05-red-flag-audit": {
+      "key": "case-05-red-flag-audit",
       "kind": "property",
-      "audioPath": "audio/case-05-lot-play.wav",
-      "durationSeconds": 90.07,
-      "durationInFrames": 2183,
+      "audioPath": "audio/case-05-red-flag-audit.wav",
+      "durationSeconds": 81.03,
+      "durationInFrames": 1966,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang hihimayin natin. Case number five, ang lot investment pick. Bili o Pass? Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ito, pero gaya ng ibang record, January 15, 2027 lang ang nakalagay na tag kaya kailangan pang alamin ang eksaktong lungsod at street. Heto ang resibo. Minimum bid ay 2,249,200 pesos. Lot area ay 59 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 38,122 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, aabot ito sa 13,416 pesos kada buwan. Walang nakalistang market value estimate sa source, kaya hindi tayo puwedeng umasa sa hula para sukatin ang discount. I-check muna ang zonal value at recent sales sa paligid. Ito ang honest catch. Lot investment ang angle nito, pero House and Lot ang klasipikasyon kahit walang nakalistang floor area. Kaya tanungin muna: may pakinabang pa ba ang istruktura, o lupa lang talaga ang binabayaran mo? As-Is Where-Is ito, unknown ang occupancy, posibleng may unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Smart buy ba o skip? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 5, isang house and lot naman sa General Trias, Cavite sa Luzon mula sa ForeclosurePH. Bili o pass? Tingnan po natin ang tunay nitong halaga. Makikita natin ang aktwal na larawan ng ari-arian mula mismo sa opisyal na source, para may malinaw na batayan bago magpatuloy. Ang minimum bid ay 895,160 pesos. May maayos itong lot area na 78 square meters, habang walang nakalagay na floor area, kaya lumalabas sa 11,476 pesos kada square meter ang presyo. Wala pang ibinigay na estimated market value, kaya mainam na ihambing ito sa presyo ng ibang property sa subdivision o barangay. Kung kukunin sa 20 taong hulugan, tinatayang nasa 5,339 pesos ang buwanang amortisasyon. Gayunpaman, tandaan pong occupied ang status nito at ibinebenta sa As-Is Where-Is basis. Tiyakin ang estado ng buwis, HOA dues, posibleng pagkukumpuni, at aktwal na sitwasyon sa lugar. Ang bid schedule ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
-    "case-06-metro-pick": {
-      "key": "case-06-metro-pick",
+    "case-06-lowest-bid": {
+      "key": "case-06-lowest-bid",
       "kind": "property",
-      "audioPath": "audio/case-06-metro-pick.wav",
-      "durationSeconds": 115.34,
-      "durationInFrames": 2789,
+      "audioPath": "audio/case-06-lowest-bid.wav",
+      "durationSeconds": 83.23,
+      "durationInFrames": 2018,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang sasalain natin sa Bili o Pass. Case number six, ang Metro Manila pick. Tingnan mo itong totoong listing photo galing sa ForeclosurePH. Nasa Metro Manila ang House and Lot na ito, at sa raw tag ay January 15, 2027 lang ang nakalagay kaya kailangan pang i-verify ang eksaktong city at barangay. Ilabas ang resibo. Minimum bid ay 2,375,100 pesos. Lot area ay 22.95 square meters lang, at wala pang nakalistang floor area. Malaking numero ito: 103,490 pesos kada square meter! Reality check math tayo. Sa 20-year financing estimate, nasa 14,166 pesos ang monthly amortization. Pero dahil walang nakalistang market value estimate sa record, hindi natin mapatunayan agad kung steal ito o mahal na sa lokasyong iyan. Ito ang honest catch. Maliit ang 22.95 square meters na lote para sa halos 2.4 million pesos, at hindi pa malinaw ang kondisyon ng loob o access sa kalsada. Dagdag pa, As-Is Where-Is ito, unknown ang occupancy, may risk ng unpaid taxes o HOA dues, at kailangan pang i-confirm ang bidding deadline. Mahal o sulit sa Metro Manila? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 6, tutungo naman tayo sa Visayas para sa isang house and lot sa Santa Barbara, Iloilo mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang maingat. May aktwal na larawan itong makikita sa opisyal na listing, na nagbibigay ng malinaw na panimulang pagtingin bago bumisita. Ang minimum bid ay 1,341,400 pesos. Ang lot area nito ay 35 square meters at walang nakalistang floor area, kaya lumalabas na 38,326 pesos kada square meter ang presyo. Wala pong nakasaad na estimated market value, kaya mahalagang alamin muna ang bentahan ng kaparehong bahay sa lugar. Kung gagamit ng 20 taong financing, tinatayang nasa 8,001 pesos ang buwanang hulog. Bilang maingat na paalala, unknown ang occupancy status nito at ibinebenta sa As-Is Where-Is basis. Kaya tiyakin muna ang kondisyon ng bahay, mga hindi bayad na buwis, association dues, at posibleng pagpapaayos. Ang deadline ng bid ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     },
     "case-07-red-flag-audit": {
       "key": "case-07-red-flag-audit",
       "kind": "property",
       "audioPath": "audio/case-07-red-flag-audit.wav",
-      "durationSeconds": 93.14,
-      "durationInFrames": 2256,
+      "durationSeconds": 87.85,
+      "durationInFrames": 2129,
       "engine": "gemini-tts",
-      "text": "Sa 30 listings na na-scan natin, 30 ang photo-verified, pero isa lang ang isasalang natin sa Bili o Pass. Case number seven, ang red-flag audit natin. Tingnan mo itong totoong listing photo mula sa ForeclosurePH. Nasa Luzon ang House and Lot na ito, at January 15, 2027 lang ang nakalagay na tag kaya kailangan pang kunin ang eksaktong address. Heto ang resibo. Minimum bid ay 401,400 pesos lang. Lot area ay 32 square meters, at wala pang nakalistang floor area. Pumapatak iyan sa 12,544 pesos bawat square meter. Reality check math tayo. Sa 20-year monthly amortization estimate, nasa 2,394 pesos lang ang hulog kada buwan, mas mura pa sa maraming upa. Pero walang nakalistang market value estimate sa record, kaya huwag munang mag-compute ng malaking kita o discount. Ngayon, heto ang mabigat na red flag. Malinaw na nakalagay sa listing na OCCUPIED ito! Ibig sabihin, may nakatira pang occupants kaya posibleng gumastos ka pa ng oras at legal fees para ma-turn over. As-Is Where-Is ito, may posibleng unpaid taxes at HOA dues, at kailangan pang i-confirm ang deadline. Kaya mo ba ang sakit ng ulo? Comment BILI o PASS sa baba! Follow Prime Asset Realty PH."
+      "text": "Sa 30 foreclosed properties na ating sinuri, 10 lamang ang may aktwal na larawan... Para sa Case 7, isang house and lot sa Bacolod City, Negros Occidental sa Visayas ang ating susuriin mula sa ForeclosurePH. Bili o pass? Tingnan po natin nang malinaw. Nagtataglay ito ng aktwal na larawan mula sa opisyal na source, kaya mas napapadali ang unang pagtatasa sa pisikal na kalagayan nito. Ang minimum bid ay 1,375,600 pesos. Ang lot area ay 80 square meters, habang walang nakasaad na floor area, kaya pumapatak sa 17,195 pesos kada square meter ang presyo. Wala pong nakalagay na estimated market value, kaya mainam na ikumpara ito sa presyo ng katulad na ari-arian sa paligid. Kung babayaran sa loob ng 20 taon, tinatayang nasa 8,205 pesos ang buwanang hulog. Pakitandaan na occupied ang property na ito at ibinebenta sa As-Is Where-Is basis. Kaya maiging suriin ang mga buwis, HOA dues, posibleng gastos sa pagkukumpuni, at kasalukuyang kalagayan ng lugar. Ang auction period ay January 11 hanggang January 15, 2027. Sa inyong palagay, bili o pass po ba ito? Mag-iwan ng komento sa ibaba, at i-follow lamang ang Prime Asset Realty PH."
     }
   }
 }
